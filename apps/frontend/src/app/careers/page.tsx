@@ -1,4 +1,4 @@
-'import Link from 'next/link';
+import Link from 'next/link';
 export default function CareersPage() {
   const jobs = [
     { title:'Senior Full-Stack Engineer', dept:'Engineering', type:'Full-time', loc:'Bengaluru / Remote', desc:'Build and scale GullyHub\'s core platform using Next.js, NestJS, and PostgreSQL.' },
