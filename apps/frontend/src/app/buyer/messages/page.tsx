@@ -1,5 +1,5 @@
+"use client";
 import { BuyerLayout } from '@/components/layout/BuyerLayout';
-'use client';
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { messagesApi } from '@/lib/api';
