@@ -43,6 +43,6 @@ export class LogisticsAdminController {
         // Do not block status update on notification failure
       }
     }
-    return updated;
+    return { success: true, data: updated };
   }
 }

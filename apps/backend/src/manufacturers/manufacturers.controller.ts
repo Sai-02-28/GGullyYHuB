@@ -66,10 +66,14 @@ export class ManufacturersController {
   }
 
   @Patch(':id/approve')
-  approve(@Param('id') id: string) { return this.svc.approve(id); }
+  async approve(@Param('id') id: string) {
+    const updated = await this.svc.approve(id);
+    return { success: true, data: updated };
+  }
 
   @Patch(':id/reject')
-  reject(@Param('id') id: string, @Body() body: { reason?: string }) {
-    return this.svc.reject(id, body?.reason);
+  async reject(@Param('id') id: string, @Body() body: { reason?: string }) {
+    const updated = await this.svc.reject(id, body?.reason);
+    return { success: true, data: updated };
   }
 }
