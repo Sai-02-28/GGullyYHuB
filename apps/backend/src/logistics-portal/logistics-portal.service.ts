@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShipmentStatus } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notifications.service';
 
 @Injectable()
 export class LogisticsPortalService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
 
   async getOrCreateProvider(userId: string) {
     return this.prisma.logisticsProvider.findUnique({ where: { userId } });
@@ -79,14 +81,12 @@ export class LogisticsPortalService {
     const shipment = await this.prisma.shipmentRequest.findUnique({ where: { id: shipmentId }, include: { buyer: true } });
     const buyerUserId = shipment?.buyer?.userId ?? null;
     if (buyerUserId) {
-      await this.prisma.notification.create({
-        data: {
-          userId: buyerUserId,
-          title: 'Transport Quote Submitted',
-          message: `A transport quote has been submitted for your shipment request ${shipmentId}.`,
-          type: 'TRANSPORT_QUOTE',
-          link: `/buyer/shipments/${shipmentId}`,
-        },
+      await this.notifications.create({
+        userId: buyerUserId,
+        title: 'Transport Quote Submitted',
+        message: `A transport quote has been submitted for your shipment request ${shipmentId}.`,
+        type: NotificationType.TRANSPORT_QUOTE,
+        link: `/buyer/shipments/${shipmentId}`,
       });
     }
 

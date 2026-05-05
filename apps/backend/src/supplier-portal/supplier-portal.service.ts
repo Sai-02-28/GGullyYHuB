@@ -2,10 +2,12 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { PrismaService } from '../prisma/prisma.service';
 import { QuoteStatus, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/notifications.service';
 
 @Injectable()
 export class SupplierPortalService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
 
   async getDashboard(userId: string) {
     const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
@@ -123,25 +125,21 @@ export class SupplierPortalService {
     }
 
     if (buyerUserId) {
-      await this.prisma.notification.create({
-        data: {
-          userId: buyerUserId,
-          title: 'Quote Submitted',
-          message: `A quote for "${quote.enquiry.requirement}" has been submitted.`,
-          type: 'QUOTE_SUBMITTED',
-          link: `/buyer/quotes`,
-        },
+      await this.notifications.create({
+        userId: buyerUserId,
+        title: 'Quote Submitted',
+        message: `A quote for \"${quote.enquiry.requirement}\" has been submitted.`,
+        type: NotificationType.QUOTE_SUBMITTED,
+        link: `/buyer/quotes`,
       });
     } else {
       // no buyer info available — fallback: notify the manufacturer user so they at least see confirmation
-      await this.prisma.notification.create({
-        data: {
-          userId: mfg.userId,
-          title: 'Quote Submitted',
-          message: `Your quote for "${quote.enquiry.requirement}" has been submitted.`,
-          type: 'QUOTE_SUBMITTED',
-          link: `/supplier/quotes`,
-        },
+      await this.notifications.create({
+        userId: mfg.userId,
+        title: 'Quote Submitted',
+        message: `Your quote for \"${quote.enquiry.requirement}\" has been submitted.`,
+        type: NotificationType.QUOTE_SUBMITTED,
+        link: `/supplier/quotes`,
       });
     }
 

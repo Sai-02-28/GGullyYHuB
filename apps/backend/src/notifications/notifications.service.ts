@@ -2,12 +2,20 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from './email.service';
 
+export const NotificationType = {
+  APPROVAL: 'APPROVAL',
+  REJECTION: 'REJECTION',
+  ENQUIRY: 'ENQUIRY',
+  QUOTE_SUBMITTED: 'QUOTE_SUBMITTED',
+  TRANSPORT_QUOTE: 'TRANSPORT_QUOTE',
+} as const;
+
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger('NotificationsService');
   constructor(private prisma: PrismaService, private email: EmailService) {}
 
-  async create(data: { userId: string; title: string; message: string; type: string }) {
+  async create(data: { userId: string; title: string; message: string; type: string; link?: string }) {
     return this.prisma.notification.create({ data });
   }
 
