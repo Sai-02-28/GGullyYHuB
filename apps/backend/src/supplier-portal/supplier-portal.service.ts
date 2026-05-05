@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { QuoteStatus } from '@prisma/client';
+import { QuoteStatus, Role } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class SupplierPortalService {
@@ -100,11 +101,25 @@ export class SupplierPortalService {
       include: { enquiry: { include: { buyer: true } }, manufacturer: true },
     });
 
-    // Notify buyer (if buyer has an associated user) — fall back to manufacturer user if buyer account missing
+    // Notify buyer (prefer buyer.userId). If missing, try to find user by email; if still missing, create lightweight buyer user+profile.
     let buyerUserId = quote.enquiry?.buyer?.userId ?? null;
     if (!buyerUserId && quote.enquiry?.buyerEmail) {
-      const possible = await this.prisma.user.findUnique({ where: { email: quote.enquiry.buyerEmail } });
-      if (possible) buyerUserId = possible.id;
+      const existing = await this.prisma.user.findUnique({ where: { email: quote.enquiry.buyerEmail } });
+      if (existing) {
+        buyerUserId = existing.id;
+      } else {
+        // create lightweight buyer user and buyer profile with random password
+        const randomPassword = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        const hashed = await bcrypt.hash(randomPassword, 10);
+        const name = quote.enquiry.buyerName || quote.enquiry.buyerEmail.split('@')[0];
+        const newUser = await this.prisma.user.create({
+          data: { email: quote.enquiry.buyerEmail, password: hashed, name, role: Role.BUYER, isActive: true },
+        });
+        await this.prisma.buyer.create({
+          data: { userId: newUser.id, company: quote.enquiry.buyerCompany ?? undefined, phone: quote.enquiry.phone ?? undefined },
+        });
+        buyerUserId = newUser.id;
+      }
     }
 
     if (buyerUserId) {
@@ -118,7 +133,7 @@ export class SupplierPortalService {
         },
       });
     } else {
-      // no buyer user — fallback: create notification record for manufacturer (legacy behavior)
+      // no buyer info available — fallback: notify the manufacturer user so they at least see confirmation
       await this.prisma.notification.create({
         data: {
           userId: mfg.userId,
