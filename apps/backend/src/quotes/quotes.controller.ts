@@ -32,5 +32,9 @@ export class QuotesController {
   @Get() findAll(@Query('enquiryId') enquiryId?: string, @Query('manufacturerId') manufacturerId?: string) { return this.svc.findAll({ enquiryId, manufacturerId }); }
   @Get(':id') findOne(@Param('id') id: string) { return this.svc.findOne(id); }
   @Post() create(@Body() dto: CreateQuoteDto) { return this.svc.create(dto); }
-  @Patch(':id/status') updateStatus(@Param('id') id: string, @Body() dto: UpdateQuoteStatusDto) { return this.svc.updateStatus(id, dto.status); }
+  @Patch(':id/status')
+  async updateStatus(@Param('id') id: string, @Body() dto: UpdateQuoteStatusDto) {
+    const updated = await this.svc.updateStatus(id, dto.status);
+    return { success: true, data: updated };
+  }
 }

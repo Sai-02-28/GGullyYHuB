@@ -62,5 +62,8 @@ export class EnquiriesController {
   complete(@Param('id') id: string, @Body() dto: CompleteEnquiryDto) { return this.svc.completeEnquiry(id, dto); }
 
   @ApiBearerAuth() @Patch(':id/status')
-  updateStatus(@Param('id') id: string, @Body() dto: UpdateStatusDto) { return this.svc.updateStatus(id, dto.status); }
+  async updateStatus(@Param('id') id: string, @Body() dto: UpdateStatusDto) {
+    const updated = await this.svc.updateStatus(id, dto.status);
+    return { success: true, data: updated };
+  }
 }
