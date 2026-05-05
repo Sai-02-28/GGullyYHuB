@@ -1,5 +1,4 @@
-'use client';
-import Link from 'next/link';
+'import Link from 'next/link';
 import { ArrowLeft, BookOpen, ArrowRight } from 'lucide-react';
 
 export default function ResourcesPage() {

@@ -1,5 +1,4 @@
-'use client';
-import Link from 'next/link';
+'import Link from 'next/link';
 export default function PrivacyPage() {
   return (
     <div style={{ background:'#F8F9FC', minHeight:'100vh' }}>
