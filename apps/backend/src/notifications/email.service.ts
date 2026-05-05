@@ -11,20 +11,32 @@ export class EmailService {
   private readonly logger = new Logger('EmailService');
 
   async send(payload: EmailPayload): Promise<void> {
-    // ── PRODUCTION: Replace this block with Nodemailer / SendGrid / SES ──
-    // Example with Nodemailer:
-    //   const transporter = nodemailer.createTransport({ host, port, auth });
-    //   await transporter.sendMail({ from: 'noreply@gullyhub.com', ...payload });
-    //
-    // Example with SendGrid:
-    //   await sgMail.send({ from: 'noreply@gullyhub.com', ...payload });
-    // ─────────────────────────────────────────────────────────────────────
+    const provider = (process.env.EMAIL_PROVIDER || 'mock').toLowerCase();
+    if (provider === 'smtp') {
+      try {
+        // lazy-require so app doesn't crash if dependency missing
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const nodemailer = require('nodemailer');
+        const transporter = nodemailer.createTransport({
+          host: process.env.SMTP_HOST,
+          port: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : 587,
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+        });
+        await transporter.sendMail({ from: process.env.SMTP_FROM || 'noreply@gullyhub.com', to: payload.to, subject: payload.subject, html: payload.html });
+        this.logger.log(`Email sent to ${payload.to} via SMTP provider`);
+        return;
+      } catch (err) {
+        this.logger.warn('SMTP send failed or nodemailer not installed — falling back to mock. ' + (err && err.message ? err.message : ''));
+      }
+    }
 
+    // Mock / console fallback
     this.logger.log(`\n📧 ═══════════════════════════════════════`);
     this.logger.log(`   TO:      ${payload.to}`);
     this.logger.log(`   SUBJECT: ${payload.subject}`);
-    this.logger.log(`   (Mock mode — configure SMTP in EmailService)`);
-    this.logger.log(`═══════════════════════════════════════\n`);
+    this.logger.log(`   (Mock mode — set EMAIL_PROVIDER=smtp and configure SMTP_HOST/SMTP_USER/SMTP_PASS to send real emails)`);
+    this.logger.log(`════════════════════════════════════════\n`);
   }
 
   // ── Template: Manufacturer Approved ──────────────────────────────────────
