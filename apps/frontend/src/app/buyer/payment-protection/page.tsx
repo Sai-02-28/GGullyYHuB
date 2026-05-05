@@ -1,4 +1,4 @@
-'import { BuyerLayout } from '@/components/layout/BuyerLayout';
+import { BuyerLayout } from '@/components/layout/BuyerLayout';
 import { Shield, CheckCircle2, AlertCircle, FileText, HelpCircle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
