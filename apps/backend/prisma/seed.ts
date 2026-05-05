@@ -150,7 +150,20 @@ async function main() {
       create: { email: m.email, password: await hash('password123'), name: m.name, role: Role.MANUFACTURER },
     });
     const mfg = await prisma.manufacturer.upsert({
-      where: { userId: u.id }, update: {},
+      where: { userId: u.id },
+      update: {
+        companyName: m.company,
+        contactPerson: m.contact,
+        email: m.email,
+        phone: m.phone,
+        location: m.location,
+        gstNumber: m.gst,
+        yearEstablished: m.year,
+        employeeCount: m.emp,
+        description: m.desc,
+        certifications: m.certs,
+        status: m.status,
+      },
       create: {
         userId: u.id, companyName: m.company, contactPerson: m.contact,
         email: m.email, phone: m.phone, location: m.location,
@@ -160,6 +173,21 @@ async function main() {
         capabilities: { create: m.caps.map(id => ({ capabilityId: id })) },
       },
     });
+    // Ensure category/capability join rows exist (idempotent)
+    for (const catId of m.cats) {
+      await prisma.manufacturerCategory.upsert({
+        where: { manufacturerId_categoryId: { manufacturerId: mfg.id, categoryId: catId } },
+        update: {},
+        create: { manufacturerId: mfg.id, categoryId: catId },
+      });
+    }
+    for (const capId of m.caps) {
+      await prisma.manufacturerCapability.upsert({
+        where: { manufacturerId_capabilityId: { manufacturerId: mfg.id, capabilityId: capId } },
+        update: {},
+        create: { manufacturerId: mfg.id, capabilityId: capId },
+      });
+    }
     mfgMap[m.company] = mfg;
   }
   console.log('✅ Manufacturers (8)');
