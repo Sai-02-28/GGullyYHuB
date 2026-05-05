@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuoteStatus } from '@prisma/client';
 
@@ -74,12 +74,25 @@ export class SupplierPortalService {
     const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
     if (!mfg) throw new NotFoundException('Manufacturer profile not found');
 
+    // Basic payload validation
+    if (!dto || typeof dto.amount !== 'number' || isNaN(dto.amount) || dto.amount <= 0) {
+      throw new BadRequestException('Invalid quote amount');
+    }
+
+    // Ensure enquiry exists
+    const enquiry = await this.prisma.enquiry.findUnique({ where: { id: enquiryId } });
+    if (!enquiry) throw new NotFoundException('Enquiry not found');
+
+    // Ensure manufacturer is approved
+    if (mfg.status !== 'APPROVED') {
+      throw new ForbiddenException('Manufacturer not approved to submit quotes');
+    }
+
     // Verify matched
     const match = await this.prisma.enquiryManufacturer.findUnique({
       where: { enquiryId_manufacturerId: { enquiryId, manufacturerId: mfg.id } },
     });
     if (!match) throw new ForbiddenException('You are not matched to this enquiry');
-
     const quote = await this.prisma.quote.upsert({
       where: { enquiryId_manufacturerId: { enquiryId, manufacturerId: mfg.id } },
       update: { ...dto, validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined, status: QuoteStatus.PENDING },
