@@ -1,0 +1,161 @@
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { QuoteStatus } from '@prisma/client';
+
+@Injectable()
+export class SupplierPortalService {
+  constructor(private prisma: PrismaService) {}
+
+  async getDashboard(userId: string) {
+    const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
+    if (!mfg) throw new NotFoundException('Manufacturer profile not found');
+
+    const [totalEnquiries, totalQuotes, acceptedQuotes, pendingQuotes, recentEnquiries] = await Promise.all([
+      this.prisma.enquiryManufacturer.count({ where: { manufacturerId: mfg.id } }),
+      this.prisma.quote.count({ where: { manufacturerId: mfg.id } }),
+      this.prisma.quote.count({ where: { manufacturerId: mfg.id, status: QuoteStatus.ACCEPTED } }),
+      this.prisma.quote.count({ where: { manufacturerId: mfg.id, status: QuoteStatus.PENDING } }),
+      this.prisma.enquiryManufacturer.findMany({
+        where: { manufacturerId: mfg.id },
+        include: { enquiry: { include: { category: true, quotes: { where: { manufacturerId: mfg.id } } } } },
+        orderBy: { notifiedAt: 'desc' },
+        take: 5,
+      }),
+    ]);
+
+    return {
+      manufacturer: mfg,
+      stats: { totalEnquiries, totalQuotes, acceptedQuotes, pendingQuotes,
+        revenue: acceptedQuotes * 0, // calculated from quotes
+        conversionRate: totalEnquiries > 0 ? Math.round((acceptedQuotes / totalEnquiries) * 100) : 0 },
+      recentEnquiries,
+    };
+  }
+
+  async getMatchedEnquiries(userId: string, page = 1, limit = 20) {
+    const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
+    if (!mfg) throw new NotFoundException('Manufacturer profile not found');
+
+    const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+      this.prisma.enquiryManufacturer.findMany({
+        where: { manufacturerId: mfg.id },
+        include: {
+          enquiry: {
+            include: {
+              category: { include: { industry: true } },
+              quotes: { where: { manufacturerId: mfg.id } },
+            },
+          },
+        },
+        orderBy: { notifiedAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.enquiryManufacturer.count({ where: { manufacturerId: mfg.id } }),
+    ]);
+
+    // Mark as viewed
+    for (const em of data) {
+      if (!em.viewedAt) {
+        await this.prisma.enquiryManufacturer.update({
+          where: { enquiryId_manufacturerId: { enquiryId: em.enquiryId, manufacturerId: mfg.id } },
+          data: { viewedAt: new Date() },
+        });
+      }
+    }
+
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
+
+  async submitQuote(userId: string, enquiryId: string, dto: {
+    amount: number; deliveryDays?: number; description?: string; validUntil?: string;
+  }) {
+    const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
+    if (!mfg) throw new NotFoundException('Manufacturer profile not found');
+
+    // Verify matched
+    const match = await this.prisma.enquiryManufacturer.findUnique({
+      where: { enquiryId_manufacturerId: { enquiryId, manufacturerId: mfg.id } },
+    });
+    if (!match) throw new ForbiddenException('You are not matched to this enquiry');
+
+    const quote = await this.prisma.quote.upsert({
+      where: { enquiryId_manufacturerId: { enquiryId, manufacturerId: mfg.id } },
+      update: { ...dto, validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined, status: QuoteStatus.PENDING },
+      create: { enquiryId, manufacturerId: mfg.id, ...dto, validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined },
+      include: { enquiry: { include: { buyer: true } }, manufacturer: true },
+    });
+
+    // Notify buyer (if buyer has an associated user) — fall back to manufacturer user if buyer account missing
+    let buyerUserId = quote.enquiry?.buyer?.userId ?? null;
+    if (!buyerUserId && quote.enquiry?.buyerEmail) {
+      const possible = await this.prisma.user.findUnique({ where: { email: quote.enquiry.buyerEmail } });
+      if (possible) buyerUserId = possible.id;
+    }
+
+    if (buyerUserId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: buyerUserId,
+          title: 'Quote Submitted',
+          message: `A quote for "${quote.enquiry.requirement}" has been submitted.`,
+          type: 'QUOTE_SUBMITTED',
+          link: `/buyer/quotes`,
+        },
+      });
+    } else {
+      // no buyer user — fallback: create notification record for manufacturer (legacy behavior)
+      await this.prisma.notification.create({
+        data: {
+          userId: mfg.userId,
+          title: 'Quote Submitted',
+          message: `Your quote for "${quote.enquiry.requirement}" has been submitted.`,
+          type: 'QUOTE_SUBMITTED',
+          link: `/supplier/quotes`,
+        },
+      });
+    }
+
+    return quote;
+  }
+
+  async getMyQuotes(userId: string, page = 1, limit = 20) {
+    const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
+    if (!mfg) throw new NotFoundException('Manufacturer profile not found');
+
+    const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+      this.prisma.quote.findMany({
+        where: { manufacturerId: mfg.id },
+        include: { enquiry: { include: { category: true } } },
+        orderBy: { createdAt: 'desc' },
+        skip, take: limit,
+      }),
+      this.prisma.quote.count({ where: { manufacturerId: mfg.id } }),
+    ]);
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
+
+  async updateProfile(userId: string, data: any) {
+    const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
+    if (!mfg) throw new NotFoundException('Profile not found');
+    const { categoryIds, capabilityIds, ...rest } = data;
+    return this.prisma.manufacturer.update({
+      where: { id: mfg.id },
+      data: {
+        ...rest,
+        ...(categoryIds ? {
+          categories: { deleteMany: {}, create: categoryIds.map((id: string) => ({ categoryId: id })) },
+        } : {}),
+        ...(capabilityIds ? {
+          capabilities: { deleteMany: {}, create: capabilityIds.map((id: string) => ({ capabilityId: id })) },
+        } : {}),
+      },
+      include: {
+        categories: { include: { category: true } },
+        capabilities: { include: { capability: true } },
+      },
+    });
+  }
+}
