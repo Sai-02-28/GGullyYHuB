@@ -6,7 +6,7 @@ import { Package, CheckCircle2, Truck } from 'lucide-react';
 export default function LogisticsQuotes() {
   const { data, isLoading: loading } = useQuery({
     queryKey: ['logistics-mine'],
-    queryFn: logisticsApi.myShipments,
+    queryFn: () => logisticsApi.myShipments(),
     refetchInterval: 30000,
   });
 
