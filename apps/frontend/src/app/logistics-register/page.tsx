@@ -130,8 +130,8 @@ export default function LogisticsRegisterPage() {
           {step === 'company' && (
             <form onSubmit={handleCompanySubmit}>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:20 }}>
-                {[['companyName','Company Name',true],['contactPerson','Contact Person',true],['phone','Phone Number',true],['location','Base City/Location',true],['gstNumber','GST Number (optional)',false]].map(([k,l,r]) => (
-                  <div key={k}>
+                {[['companyName','Company Name',true],['contactPerson','Contact Person',true],['phone','Phone Number',true],['location','Base City/Location',true],['gstNumber','GST Number (optional)',false]].map(([k,l,r]: [string,string,boolean]) => (
+                  <div key={String(k)}>
                     <label className="lbl">{l} {r&&<span style={{ color:'#EF4444' }}>*</span>}</label>
                     <input type="text" value={(company as any)[k]} onChange={e => setCompany(f=>({...f,[k]:e.target.value}))} className="inp" />
                   </div>
