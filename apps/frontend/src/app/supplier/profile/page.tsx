@@ -10,8 +10,8 @@ export default function SupplierProfile() {
   const [form, setForm] = useState<any>({});
   const qc = useQueryClient();
 
-  const { data: dashData } = useQuery({ queryKey: ['supplier-dashboard'], queryFn: supplierApi.dashboard });
-  const { data: categories = [] } = useQuery({ queryKey: ['all-categories'], queryFn: categoriesApi.getAll });
+  const { data: dashData } = useQuery({ queryKey: ['supplier-dashboard'], queryFn: () => supplierApi.dashboard() });
+  const { data: categories = [] } = useQuery({ queryKey: ['all-categories'], queryFn: () => categoriesApi.getAll() });
   const mfg = dashData?.manufacturer || {};
   // Sync form when mfg loads
   useState(() => { if (mfg?.id && !form.id) setForm(mfg); });
