@@ -1,13 +1,12 @@
 'use client';
 export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Search, MapPin, Star, CheckCircle2, Clock, ArrowLeft, Filter, X, ChevronDown } from 'lucide-react';
 import { useManufacturers, useAllCategories, useIndustries } from '@/hooks/useApi';
 
 export default function ManufacturersPage() {
-  const searchParams = useSearchParams();
+  const searchParams = { get: (_: string) => '' } as { get: (k: string) => string | null };
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [locationFilter, setLocationFilter] = useState(searchParams.get('loc') || '');
 

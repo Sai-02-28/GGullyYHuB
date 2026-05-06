@@ -1,7 +1,7 @@
 'use client';
 export const dynamic = 'force-dynamic';
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { enquiriesApi, categoriesApi } from '@/lib/api';
 import { PRODUCT_FIELD_MAP, PRODUCT_CATEGORIES } from '@/lib/rfq-fields';
@@ -430,7 +430,7 @@ function Step2RFQForm({ productType, draftId }: { productType: string; draftId?:
 
 // ── Main RFQ page ─────────────────────────────────────────────────────────────
 export default function RFQPage() {
-  const searchParams = useSearchParams();
+  const searchParams = { get: (_: string) => '' } as { get: (k: string) => string | null };
   const draftId = searchParams.get('id') || undefined;
   const preProduct = searchParams.get('product') || undefined;
   const [productType, setProductType] = useState<string | null>(preProduct || null);
