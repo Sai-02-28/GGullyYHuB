@@ -60,12 +60,8 @@ export default function LogisticsShipments() {
   const [quoting, setQuoting] = useState<any>(null);
   const qc = useQueryClient();
 
-  const { data: available, isLoading: loadingA } = useQuery({
-    queryKey: ['logistics-available'], queryFn: logisticsApi.availableShipments, retry: 1,
-  });
-  const { data: mine, isLoading: loadingM } = useQuery({
-    queryKey: ['logistics-mine'], queryFn: logisticsApi.myShipments, retry: 1,
-  });
+    const { data: available, isLoading: loadingA } = useQuery({ queryKey: ['logistics-available'], queryFn: () => logisticsApi.availableShipments(), retry: 1 });
+    const { data: mine, isLoading: loadingM } = useQuery({ queryKey: ['logistics-mine'], queryFn: () => logisticsApi.myShipments(), retry: 1 });
   const loading = loadingA || loadingM;
 
   const handleQuote = async (shipmentId: string, data: any) => {
