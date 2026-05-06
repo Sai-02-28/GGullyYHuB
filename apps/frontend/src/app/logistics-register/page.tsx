@@ -114,7 +114,7 @@ export default function LogisticsRegisterPage() {
           {step === 'account' && (
             <form onSubmit={handleAccountSubmit}>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
-                {[['name','Full Name','text',true],['email','Email Address','email',true],['password','Password','password',true],['confirmPassword','Confirm Password','password',true]].map(([k,l,t,r]) => (
+                {[['name','Full Name','text',true],['email','Email Address','email',true],['password','Password','password',true],['confirmPassword','Confirm Password','password',true]].map(([k,l,t,r]: [string,string,string,boolean]) => (
                   <div key={String(k)}>
                     <label className="lbl">{l} {r&&<span style={{ color:'#EF4444' }}>*</span>}</label>
                     <input type={t as string} value={(account as any)[k]} onChange={e => setAccount(a=>({...a,[k]:e.target.value}))} className="inp" required={!!r} />
