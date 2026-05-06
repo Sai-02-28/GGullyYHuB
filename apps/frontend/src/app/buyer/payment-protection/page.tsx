@@ -1,12 +1,11 @@
- 'use client';
-import { BuyerLayout } from '@/components/layout/BuyerLayout';
 import { Shield, CheckCircle2, AlertCircle, FileText, HelpCircle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 export default function PaymentProtectionPage() {
   return (
-    <BuyerLayout>
-      <div className="space-y-5">
+    <div style={{ background: '#F0F4FA', minHeight: '100vh' }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 20px' }}>
+        <div className="space-y-5">
         {/* Hero */}
         <div className="rounded-2xl p-8 text-white" style={{ background: 'linear-gradient(135deg,#0B1D3A,#1A3157)' }}>
           <div className="flex items-center gap-4 mb-4">
@@ -19,7 +18,7 @@ export default function PaymentProtectionPage() {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4 mt-6">
-            {[{ num: '₹50L', label: 'Max Coverage' }, { num: '98%', label: 'Claim Success' }, { num: '48 hrs', label: 'Resolution Time' }].map(s => (
+            {[{ num: 'â‚¹50L', label: 'Max Coverage' }, { num: '98%', label: 'Claim Success' }, { num: '48 hrs', label: 'Resolution Time' }].map(s => (
               <div key={s.label} className="text-center p-3 rounded-xl" style={{ background: 'rgba(255,255,255,.08)' }}>
                 <p className="text-2xl font-black" style={{ color: '#F5A623' }}>{s.num}</p>
                 <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,.6)' }}>{s.label}</p>
@@ -79,7 +78,7 @@ export default function PaymentProtectionPage() {
           <div className="space-y-4">
             {[
               { q: 'How long do I have to file a claim?', a: 'Claims must be filed within 30 days of the expected delivery date.' },
-              { q: 'What is the maximum claim amount?', a: 'GullyHub Payment Protection covers up to ₹50 lakh per transaction.' },
+              { q: 'What is the maximum claim amount?', a: 'GullyHub Payment Protection covers up to â‚¹50 lakh per transaction.' },
               { q: 'Does this cover all transactions?', a: 'Coverage applies to all verified transactions processed through the GullyHub platform.' },
             ].map((faq, i) => (
               <div key={i} className="p-4 rounded-xl" style={{ background: '#F8F9FC', border: '1px solid #EEF1F6' }}>
@@ -99,3 +98,4 @@ export default function PaymentProtectionPage() {
     </BuyerLayout>
   );
 }
+
