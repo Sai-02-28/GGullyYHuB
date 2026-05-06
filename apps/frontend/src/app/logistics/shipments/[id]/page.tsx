@@ -61,7 +61,7 @@ export default function ShipmentDetails() {
               <div className="flex items-center justify-between mb-6">
                 <div>
                    <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 bg-cyan-50 text-cyan-700 rounded" style={{ borderRadius: '3px' }}>{shipment.type}</span>
-                   <h1 className="text-2xl font-black mt-2" style={{ color: '#0B1D3A' }}>Shipment #{id.slice(-6).toUpperCase()}</h1>
+                    <h1 className="text-2xl font-black mt-2" style={{ color: '#0B1D3A' }}>Shipment #{String(id).slice(-6).toUpperCase()}</h1>
                 </div>
                 <div className="text-right">
                    <p className="text-[10px] font-bold text-gray-400 uppercase">Current Status</p>
