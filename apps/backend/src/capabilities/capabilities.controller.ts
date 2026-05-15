@@ -19,6 +19,7 @@ export class CapabilitiesController {
   constructor(private svc: CapabilitiesService) {}
 
   @Public() @Get() findAll(@Query('categoryId') categoryId?: string) { return this.svc.findAll(categoryId); }
+  @Public() @Get('suggest') suggest(@Query('q') query: string, @Query('categoryId') categoryId?: string) { return this.svc.suggest(query, categoryId); }
   @Public() @Get(':id') findOne(@Param('id') id: string) { return this.svc.findOne(id); }
 
   @ApiBearerAuth()

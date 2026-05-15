@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { slugify } from '../common/utils';
 
 @Injectable()
 export class CategoriesService {
@@ -8,26 +9,58 @@ export class CategoriesService {
   findAll(industryId?: string) {
     return this.prisma.category.findMany({
       where: industryId ? { industryId } : undefined,
-      include: { industry: { select: { id: true, name: true } }, parent: { select: { id: true, name: true } }, _count: { select: { capabilities: true } } },
+      include: { industry: { select: { id: true, name: true } }, _count: { select: { capabilities: true } } },
       orderBy: { name: 'asc' },
     });
   }
 
   async findOne(id: string) {
-    const c = await this.prisma.category.findUnique({ where: { id }, include: { industry: true, parent: true, capabilities: true } });
+    const c = await this.prisma.category.findUnique({ where: { id }, include: { industry: true, capabilities: true } });
     if (!c) throw new NotFoundException('Category not found');
     return c;
   }
 
-  async create(data: { name: string; industryId: string; parentId?: string }) {
-    const dup = await this.prisma.category.findUnique({ where: { name_industryId: { name: data.name, industryId: data.industryId } } });
-    if (dup) throw new ConflictException('Category already exists in this industry');
-    return this.prisma.category.create({ data, include: { industry: true, parent: true } });
+  async create(data: { name: string; industryId: string }) {
+    const slug = slugify(data.name);
+    // Depth Limit Enforcement: No parentId allowed for Main Categories
+    const dup = await this.prisma.category.findFirst({ 
+      where: { 
+        OR: [
+          { name: data.name, industryId: data.industryId },
+          { slug: slug }
+        ]
+      } 
+    });
+    if (dup) throw new ConflictException('Category name or slug already exists');
+    
+    return this.prisma.category.create({ 
+      data: { ...data, slug }, 
+      include: { industry: true } 
+    });
   }
 
-  async update(id: string, data: { name?: string; industryId?: string; parentId?: string }) {
+  async update(id: string, data: { name?: string; industryId?: string }) {
     await this.findOne(id);
-    return this.prisma.category.update({ where: { id }, data, include: { industry: true, parent: true } });
+    let slug = undefined;
+    if (data.name) {
+      slug = slugify(data.name);
+      const dup = await this.prisma.category.findFirst({ 
+        where: { 
+          OR: [
+            { name: data.name, industryId: data.industryId },
+            { slug: slug }
+          ],
+          NOT: { id }
+        } 
+      });
+      if (dup) throw new ConflictException('Category name or slug already exists');
+    }
+
+    return this.prisma.category.update({ 
+      where: { id }, 
+      data: { ...data, slug }, 
+      include: { industry: true } 
+    });
   }
 
   async remove(id: string) {

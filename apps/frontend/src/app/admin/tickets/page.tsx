@@ -104,7 +104,7 @@ export default function AdminTicketsPage() {
         </div>
 
         {/* Ticket rows */}
-        <div className="bg-white rounded-xl overflow-hidden" style={{ border:'1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none overflow-hidden" style={{ border:'1px solid #EEF1F6' }}>
           {isLoading ? (
             Array(4).fill(0).map((_,i) => (
               <div key={i} className="p-4" style={{ borderBottom:'1px solid #F8F9FC' }}>
@@ -150,7 +150,7 @@ export default function AdminTicketsPage() {
 
       {/* Right: Ticket detail */}
       {selected && (
-        <div className="bg-white rounded-xl overflow-hidden" style={{ border:'1px solid #EEF1F6', alignSelf:'start', position:'sticky', top:24 }}>
+        <div className="bg-white rounded-none overflow-hidden" style={{ border:'1px solid #EEF1F6', alignSelf:'start', position:'sticky', top:24 }}>
           {/* Header */}
           <div style={{ padding:'16px 20px', borderBottom:'1px solid #EEF1F6', background:'#F8F9FC' }}>
             <div className="flex justify-between items-start gap-2 mb-2">
@@ -174,7 +174,7 @@ export default function AdminTicketsPage() {
             {/* Original message */}
             <div style={{ marginBottom:12 }}>
               <div className="flex items-center gap-2 mb-1">
-                <div style={{ width:24, height:24, borderRadius:'50%', background:'#EFF6FF', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:700, color:'#3B82F6' }}>
+                <div style={{ width:24, height:24, borderRadius: 0, background:'#EFF6FF', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:700, color:'#3B82F6' }}>
                   {selected.user?.name?.[0] ?? 'U'}
                 </div>
                 <span className="text-xs font-semibold" style={{ color:'#0B1D3A' }}>{selected.user?.name}</span>
@@ -182,7 +182,7 @@ export default function AdminTicketsPage() {
                   {new Date(selected.createdAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
                 </span>
               </div>
-              <div style={{ background:'#F8F9FC', borderRadius:'0 10px 10px 10px', padding:'10px 12px', fontSize:13, color:'#5A6680', lineHeight:1.6 }}>
+              <div style={{ background:'#F8F9FC', borderRadius: 0, padding:'10px 12px', fontSize:13, color:'#5A6680', lineHeight:1.6 }}>
                 {selected.description}
               </div>
             </div>
@@ -191,7 +191,7 @@ export default function AdminTicketsPage() {
             {(selected.responses || []).map((r: any) => (
               <div key={r.id} style={{ marginBottom:10 }}>
                 <div className="flex items-center gap-2 mb-1">
-                  <div style={{ width:24, height:24, borderRadius:'50%', background: r.isAdmin ? '#FFF4DC' : '#EFF6FF', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:700, color: r.isAdmin ? '#F5A623' : '#3B82F6' }}>
+                  <div style={{ width:24, height:24, borderRadius: 0, background: r.isAdmin ? '#FFF4DC' : '#EFF6FF', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:700, color: r.isAdmin ? '#F5A623' : '#3B82F6' }}>
                     {r.isAdmin ? 'A' : (selected.user?.name?.[0] ?? 'U')}
                   </div>
                   <span className="text-xs font-semibold" style={{ color:'#0B1D3A' }}>
@@ -201,7 +201,7 @@ export default function AdminTicketsPage() {
                     {new Date(r.createdAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
                   </span>
                 </div>
-                <div style={{ background: r.isAdmin ? '#FFF9EE' : '#F8F9FC', border: r.isAdmin ? '1px solid #F5A62333' : 'none', borderRadius:'0 10px 10px 10px', padding:'10px 12px', fontSize:13, color:'#5A6680', lineHeight:1.6, marginLeft:32 }}>
+                <div style={{ background: r.isAdmin ? '#FFF9EE' : '#F8F9FC', border: r.isAdmin ? '1px solid #F5A62333' : 'none', borderRadius: 0, padding:'10px 12px', fontSize:13, color:'#5A6680', lineHeight:1.6, marginLeft:32 }}>
                   {r.message}
                 </div>
               </div>

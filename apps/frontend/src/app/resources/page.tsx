@@ -1,5 +1,7 @@
+'use client';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, ArrowRight } from 'lucide-react';
+import { Navbar } from '@/components/layout/Navbar';
 
 export default function ResourcesPage() {
   const resources = [
@@ -15,6 +17,7 @@ export default function ResourcesPage() {
 
   return (
     <div style={{ background: '#F8F9FC', minHeight: '100vh' }}>
+      <Navbar />
       <div style={{ background: '#0B1D3A', padding: '48px 0 32px' }}>
         <div className="container">
           <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold mb-4 hover:text-orange-400 transition-colors" style={{ color: 'rgba(255,255,255,.6)' }}>
@@ -30,10 +33,10 @@ export default function ResourcesPage() {
           {resources.map(r => (
             <div key={r.title} className="card group cursor-pointer">
               <div className="flex items-start justify-between mb-3">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#FFF4DC', border: '1px solid #FECD6A' }}>
+                <div className="w-8 h-8 rounded-none flex items-center justify-center" style={{ background: '#FFF4DC', border: '1px solid #FECD6A' }}>
                   <BookOpen className="w-4 h-4" style={{ color: '#D48A0F' }} />
                 </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: '#E8EDF4', color: '#0B1D3A' }}>{r.tag}</span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-none" style={{ background: '#E8EDF4', color: '#0B1D3A' }}>{r.tag}</span>
               </div>
               <span className="text-xs font-bold uppercase tracking-wide" style={{ color: '#F5A623' }}>{r.type}</span>
               <h3 className="font-bold text-sm mt-2 mb-2 group-hover:text-orange-500 transition-colors leading-snug" style={{ color: '#0B1D3A' }}>{r.title}</h3>

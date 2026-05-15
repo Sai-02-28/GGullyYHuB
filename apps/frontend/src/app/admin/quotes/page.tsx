@@ -23,6 +23,7 @@ export default function AdminQuotesPage() {
       enquiryId: enquiryFilter || undefined,
       status: statusFilter || undefined,
     }),
+    refetchInterval: 5000,
   });
 
   const { data: enquiriesData } = useQuery({
@@ -30,8 +31,9 @@ export default function AdminQuotesPage() {
     queryFn: () => enquiriesApi.getAll({ limit: 100 }),
   });
 
-  const quotes: any[] = quotesData?.data ?? [];
-  const enquiries: any[] = enquiriesData?.data ?? [];
+  const quotesRaw = quotesData;
+  const quotes: any[] = Array.isArray(quotesRaw) ? quotesRaw : (quotesRaw?.data ?? []);
+  const enquiries: any[] = Array.isArray(enquiriesData) ? enquiriesData : (enquiriesData?.data ?? []);
 
   const filtered = quotes.filter(q => {
     if (!search) return true;
@@ -91,7 +93,7 @@ export default function AdminQuotesPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl overflow-hidden" style={{ border:'1px solid #EEF1F6' }}>
+      <div className="bg-white rounded-none overflow-hidden" style={{ border:'1px solid #EEF1F6' }}>
         <div className="overflow-x-auto">
           <table className="tbl">
             <thead>

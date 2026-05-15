@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 export default function CareersPage() {
   const jobs = [
@@ -15,11 +16,11 @@ export default function CareersPage() {
         </div>
       </div>
       <div className="container py-16 max-w-4xl mx-auto">
-        <div className="bg-white rounded-2xl p-8 mb-8" style={{ border:'1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-8 mb-8" style={{ border:'1px solid #EEF1F6' }}>
           <h2 className="text-2xl font-bold mb-3" style={{ color:'#0B1D3A' }}>Why GullyHub?</h2>
           <div className="grid grid-cols-3 gap-5 mt-5">
             {[{ icon:'🚀', title:'High Impact', desc:'Work on India\'s manufacturing problem at scale' },{ icon:'🌱', title:'Growth', desc:'Learn fast in a startup environment' },{ icon:'💰', title:'Competitive Pay', desc:'Market-competitive salaries and equity' }].map(b => (
-              <div key={b.title} className="text-center p-4 rounded-xl" style={{ background:'#F8F9FC' }}>
+              <div key={b.title} className="text-center p-4 rounded-none" style={{ background:'#F8F9FC' }}>
                 <div className="text-3xl mb-2">{b.icon}</div>
                 <p className="font-bold text-sm" style={{ color:'#0B1D3A' }}>{b.title}</p>
                 <p className="text-xs mt-1" style={{ color:'#9AA3B5' }}>{b.desc}</p>
@@ -30,7 +31,7 @@ export default function CareersPage() {
         <h2 className="text-2xl font-bold mb-5" style={{ color:'#0B1D3A' }}>Open Positions</h2>
         <div className="space-y-4">
           {jobs.map(j => (
-            <div key={j.title} className="bg-white rounded-xl p-6" style={{ border:'1px solid #EEF1F6' }}>
+            <div key={j.title} className="bg-white rounded-none p-6" style={{ border:'1px solid #EEF1F6' }}>
               <div className="flex items-start justify-between">
                 <div>
                   <h3 className="font-bold text-lg" style={{ color:'#0B1D3A' }}>{j.title}</h3>
@@ -46,7 +47,7 @@ export default function CareersPage() {
             </div>
           ))}
         </div>
-        <div className="mt-8 text-center bg-white rounded-2xl p-8" style={{ border:'1px solid #EEF1F6' }}>
+        <div className="mt-8 text-center bg-white rounded-none p-8" style={{ border:'1px solid #EEF1F6' }}>
           <p className="text-lg font-bold mb-2" style={{ color:'#0B1D3A' }}>Don't see a role for you?</p>
           <p className="text-sm mb-4" style={{ color:'#9AA3B5' }}>We're always looking for talented people. Send us your resume!</p>
           <a href="mailto:hello@gullysales.com?subject=Open Application - GullyHub" className="btn btn-primary">Send Your Resume</a>

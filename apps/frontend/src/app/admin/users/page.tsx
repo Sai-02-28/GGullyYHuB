@@ -85,7 +85,7 @@ export default function AdminUsersPage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-xl overflow-hidden" style={{ border: '1px solid #EEF1F6' }}>
+      <div className="bg-white rounded-none overflow-hidden" style={{ border: '1px solid #EEF1F6' }}>
         <div className="overflow-x-auto">
           <table className="tbl">
             <thead><tr>{['User', 'Email', 'Phone', 'Role', 'Status', 'Joined', 'Actions'].map(h => <th key={h}>{h}</th>)}</tr></thead>
@@ -100,8 +100,8 @@ export default function AdminUsersPage() {
                 <tr key={u.id}>
                   <td>
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white text-sm flex-shrink-0"
-                        style={{ background: '#0B1D3A' }}>
+                      <div className="w-8 h-8 rounded-none flex items-center justify-center font-black text-white text-[11px] flex-shrink-0"
+                        style={{ background: '#F5A623', border: '1px solid #EEF1F6' }}>
                         {u.name?.charAt(0).toUpperCase()}
                       </div>
                       <span className="font-bold text-sm" style={{ color: '#0B1D3A' }}>{u.name}</span>
@@ -110,12 +110,12 @@ export default function AdminUsersPage() {
                   <td className="text-sm" style={{ color: '#5A6680' }}>{u.email}</td>
                   <td className="text-sm" style={{ color: '#9AA3B5' }}>{u.phone || '—'}</td>
                   <td>
-                    <select
-                      value={u.role}
-                      onChange={e => changeRole.mutate({ id: u.id, role: e.target.value })}
-                      className="text-xs font-bold rounded-lg px-2 py-1 border border-gray-100 bg-gray-50 cursor-pointer"
-                      style={{ color: '#0B1D3A' }}
-                    >
+                      <select
+                        value={u.role}
+                        onChange={e => changeRole.mutate({ id: u.id, role: e.target.value })}
+                        className="text-[10px] font-black uppercase tracking-widest px-2 py-1.5 border border-[#EEF1F6] bg-[#F8F9FC] cursor-pointer focus:outline-none focus:border-[#F5A623] transition-all"
+                        style={{ color: '#0B1D3A' }}
+                      >
                       {['BUYER', 'MANUFACTURER', 'LOGISTICS', 'ADMIN'].map(r => (
                         <option key={r} value={r}>{r}</option>
                       ))}
@@ -130,7 +130,7 @@ export default function AdminUsersPage() {
                   <td>
                     <button
                       onClick={() => toggleActive.mutate({ id: u.id, isActive: u.isActive === false })}
-                      className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
+                      className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-none transition-all"
                       style={{
                         background: u.isActive !== false ? '#FEF2F2' : '#ECFDF5',
                         color: u.isActive !== false ? '#DC2626' : '#059669',

@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class ShipmentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
 
   async findAll(userId: string, role: string) {
     if (role === 'ADMIN') {
@@ -29,23 +30,8 @@ export class ShipmentsService {
       data: { ...data, buyerId: buyer?.id, pickupDate: data.pickupDate ? new Date(data.pickupDate) : undefined },
       include: { quotes: true },
     });
-    // Auto-generate transport quotes
-    const providers = [
-      { name: 'DHL Express', base: 2500, days: 2 },
-      { name: 'DTDC Logistics', base: 1200, days: 5 },
-      { name: 'Blue Dart', base: 1800, days: 3 },
-      { name: 'Delhivery', base: 900, days: 6 },
-    ];
-    const weightMultiplier = data.weight ? data.weight * 0.1 : 1;
-    await this.prisma.transportQuote.createMany({
-      data: providers.map(p => ({
-        shipmentId: shipment.id,
-        providerName: p.name,
-        amount: Math.round(p.base * weightMultiplier + Math.random() * 300),
-        estimatedDays: p.days,
-        notes: 'Standard service · Door-to-door',
-      })),
-    });
+    // For a real marketplace, we don't auto-generate quotes.
+    // Instead, we just create the shipment request, which becomes visible to all logistics providers.
     return this.findOne(shipment.id);
   }
 
@@ -54,8 +40,18 @@ export class ShipmentsService {
   async createTransportQuote(shipmentId: string, data: any, userId: string) {
     const shipment = await this.prisma.shipmentRequest.findUnique({ where: { id: shipmentId } });
     if (!shipment) throw new NotFoundException('Shipment not found');
+
+    const lp = await this.prisma.logisticsProvider.findFirst({ where: { userId } });
+    
     return this.prisma.transportQuote.create({
-      data: { shipmentId, providerName: data.providerName, amount: data.amount, estimatedDays: data.estimatedDays, notes: data.notes },
+      data: { 
+        shipmentId, 
+        logisticsId: lp?.id, 
+        providerName: lp?.companyName || data.providerName, 
+        amount: data.amount, 
+        estimatedDays: data.estimatedDays, 
+        notes: data.notes 
+      },
     });
   }
 
@@ -69,8 +65,25 @@ export class ShipmentsService {
 
   async bookQuote(shipmentId: string, quoteId: string, userId: string) {
     await this.prisma.transportQuote.updateMany({ where: { shipmentId }, data: { isSelected: false } });
-    await this.prisma.transportQuote.update({ where: { id: quoteId }, data: { isSelected: true } });
-    await this.prisma.shipmentRequest.update({ where: { id: shipmentId }, data: { status: 'BOOKED', bookedQuoteId: quoteId } });
+    const quote = await this.prisma.transportQuote.update({
+      where: { id: quoteId },
+      data: { isSelected: true },
+      include: { logistics: true }
+    });
+    const shipment = await this.prisma.shipmentRequest.update({
+      where: { id: shipmentId },
+      data: { status: 'BOOKED', bookedQuoteId: quoteId }
+    });
+
+    if (quote.logistics?.userId) {
+      await this.notifications.sendQuoteBookedToLogistics({
+        logisticsUserId: quote.logistics.userId,
+        shipmentId,
+        origin: shipment.origin,
+        destination: shipment.destination,
+      });
+    }
+
     return this.findOne(shipmentId);
   }
 }

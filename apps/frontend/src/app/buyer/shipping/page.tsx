@@ -33,7 +33,7 @@ export default function BuyerShippingPage() {
     if (!form.origin || !form.destination) { toast('Origin and destination are required', 'warning'); return; }
     try {
       await createShipment.mutateAsync({ ...form, type: activeTab, weight: form.weight ? +form.weight : undefined });
-      toast('✅ Shipment request created! Transport quotes are ready.', 'success');
+      toast('✅ Shipment request posted! Logistics providers will now be able to send quotes.', 'success');
       setShowForm(false);
       setForm({ origin: '', destination: '', weight: '', dimensions: '', description: '', pickupDate: '', contactName: '', contactPhone: '' });
       refetch();
@@ -56,12 +56,12 @@ export default function BuyerShippingPage() {
         </div>
 
         {showForm && (
-          <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+          <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
             {/* Tabs */}
             <div className="flex gap-3 mb-6">
               {TYPES.map(t => (
                 <button key={t.key} onClick={() => setActiveTab(t.key)}
-                  className="flex items-center gap-2 px-4 py-3 rounded-xl flex-1 transition-all text-sm font-semibold"
+                  className="flex items-center gap-2 px-4 py-3 rounded-none flex-1 transition-all text-sm font-semibold"
                   style={{ background: activeTab === t.key ? '#0B1D3A' : '#F8F9FC', color: activeTab === t.key ? '#F5A623' : '#5A6680', border: activeTab === t.key ? '1px solid #0B1D3A' : '1px solid #EEF1F6' }}>
                   <t.icon className="w-4 h-4" />
                   <div className="text-left">
@@ -87,7 +87,7 @@ export default function BuyerShippingPage() {
                 <div className="col-span-2"><label className="lbl">Description of Goods</label><textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} className="inp inp-area" rows={3} placeholder="Describe the items being shipped..." /></div>
               </div>
               <div className="flex gap-3">
-                <button type="submit" disabled={createShipment.isPending} className="btn btn-primary">{createShipment.isPending ? 'Getting Quotes...' : 'Get Transport Quotes'}</button>
+                <button type="submit" disabled={createShipment.isPending} className="btn btn-primary">{createShipment.isPending ? 'Posting...' : 'Post Shipment Request'}</button>
                 <button type="button" onClick={() => setShowForm(false)} className="btn btn-ghost">Cancel</button>
               </div>
             </form>
@@ -96,7 +96,7 @@ export default function BuyerShippingPage() {
 
         {/* Shipment detail with quotes */}
         {selectedShipment && (
-          <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+          <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
             <button onClick={() => setSelectedShipId(null)} className="text-sm font-semibold mb-4 flex items-center gap-1 hover:text-orange-500 transition-colors" style={{ color: '#9AA3B5' }}>
               ← Back to list
             </button>
@@ -109,10 +109,16 @@ export default function BuyerShippingPage() {
               </div>
               <span className="badge badge-matched">{selectedShipment.status}</span>
             </div>
-            <h3 className="font-bold mb-3" style={{ color: '#0B1D3A' }}>Transport Quotes ({selectedShipment.quotes?.length})</h3>
+            <h3 className="font-bold mb-3" style={{ color: '#0B1D3A' }}>Transport Quotes ({selectedShipment.quotes?.length || 0})</h3>
+            {(!selectedShipment.quotes || selectedShipment.quotes.length === 0) && (
+              <div className="p-8 text-center bg-gray-50 mb-4" style={{ border: '1px dashed #D8DDE8' }}>
+                <Clock className="w-8 h-8 mx-auto mb-2 opacity-20" />
+                <p className="text-sm text-gray-500">Waiting for logistics providers to respond with quotes...</p>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {selectedShipment.quotes?.map((q: any) => (
-                <div key={q.id} className="flex items-center justify-between p-4 rounded-xl" style={{ border: '1px solid #EEF1F6', background: '#F8F9FC' }}>
+                <div key={q.id} className="flex items-center justify-between p-4 rounded-none" style={{ border: '1px solid #EEF1F6', background: '#F8F9FC' }}>
                   <div>
                     <p className="font-bold text-sm" style={{ color: '#0B1D3A' }}>{q.providerName}</p>
                     <p className="text-xs mt-0.5 flex items-center gap-1" style={{ color: '#9AA3B5' }}>
@@ -146,9 +152,9 @@ export default function BuyerShippingPage() {
         {/* Shipment list */}
         {!selectedShipment && (
           isLoading ? (
-            <div className="space-y-3">{Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-xl p-4" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-12" /></div>)}</div>
+            <div className="space-y-3">{Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-none p-4" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-12" /></div>)}</div>
           ) : (shipments as any[]).length === 0 ? (
-            <div className="bg-white rounded-2xl p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
+            <div className="bg-white rounded-none p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
               <Truck className="w-12 h-12 mx-auto mb-3 opacity-20" style={{ color: '#9AA3B5' }} />
               <p className="font-bold text-lg mb-2" style={{ color: '#0B1D3A' }}>No shipments yet</p>
               <p className="text-sm mb-5" style={{ color: '#9AA3B5' }}>Book logistics for your manufacturing shipments</p>
@@ -158,7 +164,7 @@ export default function BuyerShippingPage() {
             <div className="space-y-3">
               {(shipments as any[]).map((s: any) => (
                 <div key={s.id} onClick={() => setSelectedShipId(s.id)}
-                  className="bg-white rounded-xl p-4 cursor-pointer hover:shadow-md transition-all"
+                  className="bg-white rounded-none p-4 cursor-pointer hover:shadow-md transition-all"
                   style={{ border: '1px solid #EEF1F6' }}>
                   <div className="flex items-center justify-between">
                     <div>

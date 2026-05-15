@@ -1,36 +1,57 @@
 'use client';
-export const dynamic = 'force-dynamic';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Search, MapPin, Star, CheckCircle2, Clock, ArrowLeft, Filter, X, ChevronDown } from 'lucide-react';
-import { useManufacturers, useAllCategories, useIndustries } from '@/hooks/useApi';
+import { useQuery } from '@tanstack/react-query';
+import { 
+  Search, MapPin, Star, CheckCircle2, Clock, 
+  ArrowLeft, Filter, X, ChevronDown, Shield,
+  Zap, Building2, Activity, Globe
+} from 'lucide-react';
+import { useManufacturers, useCategories, useIndustries, useCapabilities } from '@/hooks/useApi';
+import { Navbar } from '@/components/layout/Navbar';
 
-export default function ManufacturersPage() {
-  const searchParams = { get: (_: string) => '' } as { get: (k: string) => string | null };
+const NAV_BG   = '#0B1D3A';
+const ACCENT   = '#F5A623'; // Amber
+const BORDER   = '#EEF1F6';
+const SURFACE  = '#fff';
+const MUTED    = '#9AA3B5';
+
+function ManufacturersContent() {
+  const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('q') || '');
-  const [locationFilter, setLocationFilter] = useState(searchParams.get('loc') || '');
+  const [dSearch, setDSearch] = useState(searchParams.get('q') || '');
+  const [showFilter, setShowFilter] = useState(false);
+  
+  const [selectedIndustry, setSelectedIndustry] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCapability, setSelectedCapability] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState(searchParams.get('loc') || '');
 
   useEffect(() => {
     const q = searchParams.get('q');
     const loc = searchParams.get('loc');
-    if (q) setSearch(q);
-    if (loc) setLocationFilter(loc);
+    if (q) { setSearch(q); setDSearch(q); }
+    if (loc) setSelectedLocation(loc);
   }, [searchParams]);
-  const [dSearch, setDSearch] = useState('');
-  const [showFilter, setShowFilter] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedIndustry, setSelectedIndustry] = useState('');
-  const [selectedLocation, setSelectedLocation] = useState('');
 
-  const { data: cats = [] } = useAllCategories();
   const { data: industries = [] } = useIndustries();
-  const { data, isLoading } = useManufacturers({ search: dSearch || undefined, status: 'APPROVED', limit: 12 });
+  const { data: cats = [] } = useCategories(selectedIndustry || undefined);
+  const { data: capabilities = [] } = useCapabilities(selectedCategory || undefined);
+
+  const { data, isLoading } = useManufacturers({ 
+    search: dSearch || undefined, 
+    status: 'APPROVED', 
+    limit: 12,
+    industryId: selectedIndustry || undefined,
+    categoryId: selectedCategory || undefined,
+    capabilityId: selectedCapability || undefined,
+  });
+
   const mfgs = data?.data ?? [];
 
-  // Client-side additional filtering
   const filtered = mfgs.filter((m: any) => {
     if (selectedLocation && !m.location?.toLowerCase().includes(selectedLocation.toLowerCase())) return false;
-    if (selectedCategory && !m.categories?.some((mc: any) => mc.category?.id === selectedCategory)) return false;
     return true;
   });
 
@@ -40,135 +61,171 @@ export default function ManufacturersPage() {
     (window as any).__ms = setTimeout(() => setDSearch(v), 350);
   };
 
-  const activeFilters = [selectedCategory, selectedIndustry, selectedLocation].filter(Boolean).length;
-
+  const activeFilters = [selectedCategory, selectedIndustry, selectedCapability, selectedLocation].filter(Boolean).length;
   const locations = ['Bengaluru', 'Mumbai', 'Delhi NCR', 'Pune', 'Chennai', 'Hyderabad', 'Ahmedabad', 'Coimbatore'];
 
   return (
-    <div style={{ background: '#F8F9FC', minHeight: '100vh' }}>
-      {/* Header */}
-      <div style={{ background: '#0B1D3A', padding: '48px 0 32px' }}>
-        <div className="container">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold mb-5 transition-colors hover:text-orange-400" style={{ color: 'rgba(255,255,255,.6)' }}>
-            <ArrowLeft className="w-4 h-4" />Back to Home
+    <div style={{ background: '#F8F9FC', minHeight: '100vh', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
+      <Navbar />
+      
+      {/* Tactical Header */}
+      <div style={{ background: NAV_BG, padding: '64px 0', borderBottom: `1px solid rgba(255,255,255,0.1)`, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, opacity: 0.05, backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
+        <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 900, color: ACCENT, textDecoration: 'none', textTransform: 'uppercase', marginBottom: 24, letterSpacing: '0.05em' }}>
+            <ArrowLeft size={14} /> BACK TO OPERATIONS
           </Link>
-          <h1 className="text-3xl font-black text-white mb-2">Find Verified Manufacturers</h1>
-          <p style={{ color: 'rgba(255,255,255,.6)' }} className="mb-6">5,000+ verified manufacturers across India</p>
-          <div className="flex gap-3 max-w-2xl">
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: '#9AA3B5' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <div style={{ padding: '4px 10px', background: `${ACCENT}20`, color: ACCENT, fontSize: 11, fontWeight: 900, letterSpacing: '0.1em' }}>NETWORK REGISTRY</div>
+            <div style={{ padding: '4px 10px', background: 'rgba(255,255,255,0.1)', color: '#fff', fontSize: 11, fontWeight: 900, letterSpacing: '0.1em' }}>5,000+ VERIFIED PARTNERS</div>
+          </div>
+          <h1 style={{ fontSize: 42, fontWeight: 900, color: '#fff', margin: 0, letterSpacing: '-0.02em', textTransform: 'uppercase' }}>SUPPLY CHAIN PARTNERS</h1>
+          
+          <div style={{ display: 'flex', gap: 16, marginTop: 40, maxWidth: 800 }}>
+            <div style={{ flex: 1, position: 'relative' }}>
+              <Search style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: MUTED }} size={18} />
               <input value={search} onChange={e => handleSearch(e.target.value)}
-                placeholder="Search by company, product, or location..."
-                className="inp pl-11 w-full" />
+                placeholder="SEARCH BY COMPANY, PRODUCT, OR CAPABILITY..."
+                style={{ width: '100%', height: 56, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.2)', paddingLeft: 48, color: '#fff', fontSize: 14, fontWeight: 700, outline: 'none' }} />
             </div>
             <button
               onClick={() => setShowFilter(v => !v)}
-              className="btn btn-primary flex-shrink-0 relative"
-              style={{ background: showFilter ? '#D48A0F' : '#F5A623' }}>
-              <Filter className="w-4 h-4" />Filter
-              {activeFilters > 0 && (
-                <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full text-xs font-black flex items-center justify-center"
-                  style={{ background: '#E91E63', color: 'white' }}>{activeFilters}</span>
-              )}
+              style={{ height: 56, padding: '0 24px', background: showFilter ? ACCENT : 'transparent', border: `1.5px solid ${ACCENT}`, color: showFilter ? NAV_BG : ACCENT, fontSize: 13, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', textTransform: 'uppercase' }}>
+              <Filter size={18} /> {showFilter ? 'CLOSE FILTERS' : 'ADVANCED FILTERS'}
+              {activeFilters > 0 && <span style={{ padding: '2px 6px', background: NAV_BG, color: ACCENT, fontSize: 10, marginLeft: 4 }}>{activeFilters}</span>}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="container py-8">
+      <div className="container py-12">
         {/* Filter Panel */}
         {showFilter && (
-          <div className="bg-white rounded-2xl p-6 mb-6" style={{ border: '1px solid #EEF1F6', boxShadow: '0 4px 16px rgba(11,29,58,.08)' }}>
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold" style={{ color: '#0B1D3A' }}>Filter Manufacturers</h3>
-              <button onClick={() => setShowFilter(false)} className="p-1 rounded-lg hover:bg-gray-100 transition-colors">
-                <X className="w-4 h-4" style={{ color: '#9AA3B5' }} />
-              </button>
+          <div style={{ background: SURFACE, border: `1px solid ${BORDER}`, padding: 32, marginBottom: 40 }}>
+            <div style={{ display: 'flex', itemsCenter: 'center', justifyContent: 'space-between', marginBottom: 24, borderBottom: `1px solid ${BORDER}`, paddingBottom: 16 }}>
+              <h3 style={{ fontSize: 14, fontWeight: 900, color: NAV_BG, textTransform: 'uppercase', margin: 0 }}>PARAMETER CALIBRATION</h3>
+              <button onClick={() => { setSelectedCategory(''); setSelectedIndustry(''); setSelectedCapability(''); setSelectedLocation(''); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 11, fontWeight: 900, cursor: 'pointer', textTransform: 'uppercase' }}>RESET ALL</button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
               <div>
-                <label className="lbl mb-2">Category</label>
-                <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} className="inp">
-                  <option value="">All Categories</option>
-                  {(cats as any[]).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <label className="lbl">INDUSTRY DOMAIN</label>
+                <select value={selectedIndustry} onChange={e => { setSelectedIndustry(e.target.value); setSelectedCategory(''); setSelectedCapability(''); }} className="inp" style={{ fontWeight: 700 }}>
+                  <option value="">ALL INDUSTRIES</option>
+                  {(industries as any[]).map((i: any) => <option key={i.id} value={i.id}>{i.name.toUpperCase()}</option>)}
                 </select>
               </div>
               <div>
-                <label className="lbl mb-2">Industry</label>
-                <select value={selectedIndustry} onChange={e => setSelectedIndustry(e.target.value)} className="inp">
-                  <option value="">All Industries</option>
-                  {(industries as any[]).map((i: any) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                <label className="lbl">SPECIALIZATION</label>
+                <select value={selectedCategory} onChange={e => { setSelectedCategory(e.target.value); setSelectedCapability(''); }} className="inp" disabled={!selectedIndustry} style={{ fontWeight: 700 }}>
+                  <option value="">{selectedIndustry ? 'ALL CATEGORIES' : 'AWAITING INDUSTRY'}</option>
+                  {(cats as any[]).map((c: any) => <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>)}
                 </select>
               </div>
               <div>
-                <label className="lbl mb-2">Location</label>
-                <select value={selectedLocation} onChange={e => setSelectedLocation(e.target.value)} className="inp">
-                  <option value="">All Locations</option>
-                  {locations.map(l => <option key={l} value={l}>{l}</option>)}
+                <label className="lbl">TECHNICAL CAPABILITY</label>
+                <select value={selectedCapability} onChange={e => setSelectedCapability(e.target.value)} className="inp" disabled={!selectedCategory} style={{ fontWeight: 700 }}>
+                  <option value="">{selectedCategory ? 'ALL CAPABILITIES' : 'AWAITING CATEGORY'}</option>
+                  {(capabilities as any[]).map((cap: any) => <option key={cap.id} value={cap.id}>{cap.name.toUpperCase()}</option>)}
                 </select>
               </div>
-            </div>
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => { setSelectedCategory(''); setSelectedIndustry(''); setSelectedLocation(''); }} className="btn btn-ghost btn-sm">Clear Filters</button>
-              <button onClick={() => setShowFilter(false)} className="btn btn-primary btn-sm">Apply Filters</button>
+              <div>
+                <label className="lbl">GEOGRAPHIC RADIUS</label>
+                <select value={selectedLocation} onChange={e => setSelectedLocation(e.target.value)} className="inp" style={{ fontWeight: 700 }}>
+                  <option value="">ALL LOCATIONS</option>
+                  {locations.map(l => <option key={l} value={l}>{l.toUpperCase()}</option>)}
+                </select>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Active filter tags */}
-        {activeFilters > 0 && (
-          <div className="flex flex-wrap gap-2 mb-5">
-            {selectedCategory && <span className="tag flex items-center gap-1">{(cats as any[]).find((c:any) => c.id === selectedCategory)?.name} <button onClick={() => setSelectedCategory('')} className="hover:opacity-70"><X className="w-3 h-3" /></button></span>}
-            {selectedLocation && <span className="tag flex items-center gap-1">{selectedLocation} <button onClick={() => setSelectedLocation('')} className="hover:opacity-70"><X className="w-3 h-3" /></button></span>}
+        {/* Results Counter */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+          <p style={{ fontSize: 12, fontWeight: 900, color: MUTED, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            {isLoading ? 'SYNCHRONIZING PARTNER DATA...' : `${filtered.length} PARTNERS MATCHED YOUR CRITERIA`}
+          </p>
+          <div style={{ display: 'flex', itemsCenter: 'center', gap: 12 }}>
+            <div className="pulsing-dot" />
+            <span style={{ fontSize: 10, fontWeight: 900, color: NAV_BG, textTransform: 'uppercase' }}>NETWORK ACTIVE</span>
           </div>
-        )}
+        </div>
 
-        {/* Results count */}
-        <p className="text-sm font-semibold mb-5" style={{ color: '#9AA3B5' }}>
-          {isLoading ? 'Loading...' : `${filtered.length} manufacturer${filtered.length !== 1 ? 's' : ''} found`}
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Grid of Partner Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {isLoading ? Array(6).fill(0).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl p-5" style={{ border: '1px solid #EEF1F6' }}>
-              <div className="shim h-5 w-2/3 mb-3" /><div className="shim h-4 w-1/2 mb-4" />
-              {Array(3).fill(0).map((_, j) => <div key={j} className="shim h-3 w-full mb-2" />)}
+            <div key={i} style={{ background: SURFACE, border: `1px solid ${BORDER}`, padding: 32 }}>
+              <div className="shim h-6 w-2/3 mb-4" />
+              <div className="shim h-4 w-1/3 mb-6" />
+              <div className="shim h-24 w-full mb-6" />
+              <div className="grid grid-cols-2 gap-4"><div className="shim h-10 w-full" /><div className="shim h-10 w-full" /></div>
             </div>
           )) : filtered.length === 0 ? (
-            <div className="col-span-3 text-center py-16" style={{ color: '#9AA3B5' }}>
-              <Filter className="w-10 h-10 mx-auto mb-3 opacity-20" />
-              <p className="font-medium">No manufacturers found matching your criteria</p>
-              <button onClick={() => { setSelectedCategory(''); setSelectedIndustry(''); setSelectedLocation(''); setSearch(''); setDSearch(''); }} className="btn btn-outline-navy btn-sm mt-3">Clear Filters</button>
+            <div className="col-span-3 text-center py-24" style={{ background: SURFACE, border: `1px solid ${BORDER}` }}>
+              <Building2 size={48} color={BORDER} style={{ marginBottom: 24 }} />
+              <h2 style={{ fontSize: 20, fontWeight: 900, color: NAV_BG, textTransform: 'uppercase' }}>NO PARTNERS DETECTED</h2>
+              <p style={{ fontSize: 13, color: MUTED, fontWeight: 700, marginTop: 8 }}>ADJUST PARAMETERS TO EXPAND REGISTRY SEARCH</p>
+              <button onClick={() => { setSelectedCategory(''); setSelectedIndustry(''); setSelectedLocation(''); setSearch(''); setDSearch(''); }} style={{ marginTop: 24, padding: '12px 24px', background: NAV_BG, color: ACCENT, border: 'none', fontSize: 12, fontWeight: 900, cursor: 'pointer', textTransform: 'uppercase' }}>CLEAR ALL FILTERS</button>
             </div>
           ) : filtered.map((m: any) => (
-            <div key={m.id} className="card group">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <h3 className="font-bold group-hover:text-orange-500 transition-colors" style={{ color: '#0B1D3A' }}>{m.companyName}</h3>
-                  <div className="flex items-center gap-1 mt-1 text-xs" style={{ color: '#9AA3B5' }}>
-                    <MapPin className="w-3 h-3" />{m.location}
+            <div key={m.id} className="card group" style={{ background: SURFACE, border: `1px solid ${BORDER}`, padding: 0, transition: 'all 0.3s' }}>
+              <div style={{ padding: 32 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+                  <div style={{ width: 48, height: 48, background: `${ACCENT}10`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Building2 size={24} color={ACCENT} />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: '#ECFDF5', color: '#10B981', fontSize: 10, fontWeight: 900 }}>
+                    <Shield size={12} /> VERIFIED
                   </div>
                 </div>
-                <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: '#2ECC71' }} />
-              </div>
-              <div className="flex flex-wrap gap-1 mb-3">
-                {m.categories?.slice(0, 2).map((mc: any) => <span key={mc.category?.id} className="tag">{mc.category?.name}</span>)}
-                {m.capabilities?.slice(0, 2).map((mc: any) => <span key={mc.capability?.id} className="tag">{mc.capability?.name}</span>)}
-              </div>
-              {m.description && <p className="text-xs mb-3 line-clamp-2" style={{ color: '#9AA3B5' }}>{m.description}</p>}
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-1 text-xs" style={{ color: '#9AA3B5' }}><Clock className="w-3 h-3" />Avg. 3 hours</div>
-                <div className="flex items-center gap-1 text-xs font-bold" style={{ color: '#0B1D3A' }}>
-                  <Star className="w-3.5 h-3.5" style={{ color: '#F5A623', fill: '#F5A623' }} />4.8/5.0
+                
+                <Link href={`/manufacturers/${m.id}`} style={{ textDecoration: 'none' }}>
+                  <h3 style={{ fontSize: 18, fontWeight: 900, color: NAV_BG, margin: '0 0 4px 0', textTransform: 'uppercase' }} className="group-hover:text-[#F5A623] transition-colors">{m.companyName}</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: MUTED }}>
+                    <MapPin size={14} /> {m.location.toUpperCase()}
+                  </div>
+                </Link>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '20px 0' }}>
+                  {m.categories?.slice(0, 2).map((mc: any) => <span key={mc.category?.id} className="tag" style={{ background: '#F8F9FC', color: NAV_BG, fontWeight: 900 }}>{mc.category?.name.toUpperCase()}</span>)}
+                  {m.capabilities?.slice(0, 2).map((mc: any) => <span key={mc.capability?.id} className="tag" style={{ background: `${ACCENT}15`, color: ACCENT, fontWeight: 900 }}>{mc.capability?.name.toUpperCase()}</span>)}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, borderTop: `1px solid ${BORDER}`, paddingTop: 20 }}>
+                  <div>
+                    <p style={{ fontSize: 10, fontWeight: 900, color: MUTED, textTransform: 'uppercase', margin: '0 0 4px 0' }}>RESPONSE LATENCY</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 900, color: NAV_BG }}>
+                      <Activity size={14} color="#3B82F6" /> ~3.2 HOURS
+                    </div>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: 10, fontWeight: 900, color: MUTED, textTransform: 'uppercase', margin: '0 0 4px 0' }}>QUALITY RATING</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 900, color: NAV_BG }}>
+                      <Star size={14} className="fill-[#F5A623] text-[#F5A623]" /> 4.9 / 5.0
+                    </div>
+                  </div>
                 </div>
               </div>
-              <Link href="/rfq">
-                <button className="btn btn-primary w-full btn-sm">Contact Supplier</button>
-              </Link>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderTop: `1px solid ${BORDER}` }}>
+                <Link href={`/manufacturers/${m.id}`} style={{ padding: '16px', textAlign: 'center', fontSize: 11, fontWeight: 900, color: NAV_BG, textDecoration: 'none', borderRight: `1px solid ${BORDER}`, textTransform: 'uppercase' }} className="hover:bg-gray-50">
+                  PROFILE
+                </Link>
+                <Link href={`/rfq?mfgId=${m.id}`} style={{ padding: '16px', textAlign: 'center', fontSize: 11, fontWeight: 900, color: ACCENT, textDecoration: 'none', textTransform: 'uppercase' }} className="hover:bg-gray-50">
+                  SECURE QUOTE
+                </Link>
+              </div>
             </div>
           ))}
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ManufacturersPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F8F9FC] flex items-center justify-center font-bold text-navy-900">RECALIBRATING PARTNER MATRIX...</div>}>
+      <ManufacturersContent />
+    </Suspense>
   );
 }

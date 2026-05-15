@@ -41,12 +41,12 @@ export default function NotificationsPage() {
       <div className="container py-8 max-w-2xl mx-auto">
         {isLoading ? (
           Array(5).fill(0).map((_,i) => (
-            <div key={i} className="bg-white rounded-xl p-4 mb-3" style={{ border: '1px solid #EEF1F6' }}>
+            <div key={i} className="bg-white rounded-none p-4 mb-3" style={{ border: '1px solid #EEF1F6' }}>
               <div className="shim h-4 w-2/3 mb-2" /><div className="shim h-3 w-full" />
             </div>
           ))
         ) : (notifs as any[]).length === 0 ? (
-          <div className="bg-white rounded-2xl p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
+          <div className="bg-white rounded-none p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
             <Bell className="w-12 h-12 mx-auto mb-3 opacity-20" style={{ color: '#9AA3B5' }} />
             <p className="font-bold text-lg mb-1" style={{ color: '#0B1D3A' }}>No notifications yet</p>
             <p className="text-sm" style={{ color: '#9AA3B5' }}>You'll see notifications about enquiries, approvals, and updates here</p>
@@ -55,18 +55,18 @@ export default function NotificationsPage() {
           <div className="space-y-2">
             {(notifs as any[]).map((n: any) => (
               <div key={n.id}
-                className="bg-white rounded-xl p-4 cursor-pointer transition-all hover:border-orange-300"
+                className="bg-white rounded-none p-4 cursor-pointer transition-all hover:border-orange-300"
                 style={{ border: `1px solid ${n.read ? '#EEF1F6' : '#FECD6A'}`, background: n.read ? 'white' : '#FFFDF5' }}
                 onClick={() => { if (!n.read) markRead.mutate(n.id); }}>
                 <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                  <div className="w-9 h-9 rounded-none flex items-center justify-center flex-shrink-0"
                     style={{ background: `${typeColors[n.type] || '#0B1D3A'}15` }}>
                     <Bell className="w-4 h-4" style={{ color: typeColors[n.type] || '#0B1D3A' }} />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-bold text-sm" style={{ color: '#0B1D3A' }}>{n.title}</p>
-                      {!n.read && <div className="w-2 h-2 rounded-full flex-shrink-0 mt-1.5" style={{ background: '#F5A623' }} />}
+                      {!n.read && <div className="w-2 h-2 rounded-none flex-shrink-0 mt-1.5" style={{ background: '#F5A623' }} />}
                     </div>
                     <p className="text-sm mt-1 leading-relaxed" style={{ color: '#5A6680' }}>{n.message}</p>
                     <p className="text-xs mt-2 font-medium" style={{ color: '#9AA3B5' }}>{safeFormat(n.createdAt, 'MMM d, yyyy h:mm a')}</p>

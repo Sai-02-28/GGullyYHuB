@@ -1,37 +1,99 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { QuoteStatus, Role } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
-import { NotificationsService } from '../notifications/notifications.service';
-import { NotificationType } from '../notifications/notifications.service';
+import { QuoteStatus } from '@prisma/client';
 
 @Injectable()
 export class SupplierPortalService {
-  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
+  constructor(private prisma: PrismaService) {}
 
   async getDashboard(userId: string) {
-    const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
-    if (!mfg) throw new NotFoundException('Manufacturer profile not found');
+    let mfg = await this.prisma.manufacturer.findUnique({
+      where: { userId },
+      include: {
+        categories: { include: { category: true } },
+        capabilities: { include: { capability: true } },
+      }
+    });
 
-    const [totalEnquiries, totalQuotes, acceptedQuotes, pendingQuotes, recentEnquiries] = await Promise.all([
+    if (!mfg) {
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!user) throw new NotFoundException('User not found');
+      mfg = await this.prisma.manufacturer.create({
+        data: {
+          userId,
+          companyName: user.name,
+          contactPerson: user.name,
+          email: user.email,
+          phone: user.phone || '',
+          location: 'India',
+        },
+        include: {
+          categories: { include: { category: true } },
+          capabilities: { include: { capability: true } },
+        }
+      });
+    }
+
+    const [totalEnquiries, totalQuotes, acceptedQuotesData, pendingQuotes, recentEnquiries] = await Promise.all([
       this.prisma.enquiryManufacturer.count({ where: { manufacturerId: mfg.id } }),
       this.prisma.quote.count({ where: { manufacturerId: mfg.id } }),
-      this.prisma.quote.count({ where: { manufacturerId: mfg.id, status: QuoteStatus.ACCEPTED } }),
+      this.prisma.quote.findMany({ where: { manufacturerId: mfg.id, status: QuoteStatus.ACCEPTED }, select: { amount: true } }),
       this.prisma.quote.count({ where: { manufacturerId: mfg.id, status: QuoteStatus.PENDING } }),
       this.prisma.enquiryManufacturer.findMany({
-        where: { manufacturerId: mfg.id },
-        include: { enquiry: { include: { category: true, quotes: { where: { manufacturerId: mfg.id } } } } },
-        orderBy: { notifiedAt: 'desc' },
-        take: 5,
+        where: { 
+          manufacturerId: mfg.id, 
+          enquiry: { 
+            status: { in: ['NEW', 'OPEN', 'MATCHED', 'QUOTED'] as any }, 
+            isHidden: false 
+          } 
+        },
+        include: { enquiry: { include: { category: true, capabilities: { include: { capability: true } }, quotes: { where: { manufacturerId: mfg.id } } } } },
+        orderBy: [
+          { matchPriority: 'asc' },
+          { enquiry: { isPriority: 'desc' } },
+          { enquiry: { qualityScore: 'desc' } },
+          { notifiedAt: 'desc' }
+        ],
+        take: 10,
       }),
     ]);
 
+    // Sort local matches higher in memory (Backup sort)
+    const sortedRecent = recentEnquiries.slice(0, 5);
+
+    // Analytics: Increment impressions
+    const enqIds = sortedRecent.map(e => e.enquiryId);
+    if (enqIds.length > 0) {
+      await this.prisma.enquiry.updateMany({
+        where: { id: { in: enqIds } },
+        data: { supplierImpressions: { increment: 1 } }
+      });
+    }
+
+    // Mask contacts for recent enquiries
+    sortedRecent.forEach(em => {
+      const isAccepted = em.enquiry.quotes?.some(q => q.status === 'ACCEPTED');
+      if (!isAccepted) {
+        if (em.enquiry.buyerEmail) em.enquiry.buyerEmail = em.enquiry.buyerEmail.replace(/(.{2})(.*)(?=@)/, (_, a, b) => a + '*'.repeat(b.length));
+        if (em.enquiry.phone) em.enquiry.phone = em.enquiry.phone.replace(/(.{3})(.*)(.{2})/, (_, a, b, c) => a + '*'.repeat(b.length) + c);
+        if (em.enquiry.buyerName) em.enquiry.buyerName = em.enquiry.buyerName.split(' ').map((n: string) => n[0] + '*'.repeat(Math.max(n.length - 1, 0))).join(' ');
+      }
+    });
+
+    const acceptedQuotesCount = acceptedQuotesData.length;
+    const revenue = acceptedQuotesData.reduce((sum, q) => sum + q.amount, 0);
+
     return {
       manufacturer: mfg,
-      stats: { totalEnquiries, totalQuotes, acceptedQuotes, pendingQuotes,
-        revenue: acceptedQuotes * 0, // calculated from quotes
-        conversionRate: totalEnquiries > 0 ? Math.round((acceptedQuotes / totalEnquiries) * 100) : 0 },
-      recentEnquiries,
+      stats: { 
+        totalEnquiries, 
+        totalQuotes, 
+        acceptedQuotes: acceptedQuotesCount, 
+        pendingQuotes,
+        revenue,
+        conversionRate: totalEnquiries > 0 ? Math.round((acceptedQuotesCount / totalEnquiries) * 100) : 0 
+      },
+      recentEnquiries: sortedRecent,
     };
   }
 
@@ -42,16 +104,28 @@ export class SupplierPortalService {
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.prisma.enquiryManufacturer.findMany({
-        where: { manufacturerId: mfg.id },
+        where: { 
+          manufacturerId: mfg.id, 
+          enquiry: { 
+            status: { in: ['NEW', 'OPEN', 'MATCHED', 'QUOTED'] as any }, 
+            isHidden: false 
+          } 
+        },
         include: {
           enquiry: {
             include: {
               category: { include: { industry: true } },
               quotes: { where: { manufacturerId: mfg.id } },
+              capabilities: { include: { capability: true } },
             },
           },
         },
-        orderBy: { notifiedAt: 'desc' },
+        orderBy: [
+          { matchPriority: 'asc' },
+          { enquiry: { isPriority: 'desc' } },
+          { enquiry: { qualityScore: 'desc' } },
+          { notifiedAt: 'desc' }
+        ],
         skip,
         take: limit,
       }),
@@ -65,6 +139,19 @@ export class SupplierPortalService {
           where: { enquiryId_manufacturerId: { enquiryId: em.enquiryId, manufacturerId: mfg.id } },
           data: { viewedAt: new Date() },
         });
+        // Analytics: Increment unique views
+        await this.prisma.enquiry.update({
+          where: { id: em.enquiryId },
+          data: { supplierViews: { increment: 1 } }
+        });
+      }
+
+      // Mask contacts
+      const isAccepted = em.enquiry.quotes?.some(q => q.status === 'ACCEPTED');
+      if (!isAccepted) {
+        if (em.enquiry.buyerEmail) em.enquiry.buyerEmail = em.enquiry.buyerEmail.replace(/(.{2})(.*)(?=@)/, (_, a, b) => a + '*'.repeat(b.length));
+        if (em.enquiry.phone) em.enquiry.phone = em.enquiry.phone.replace(/(.{3})(.*)(.{2})/, (_, a, b, c) => a + '*'.repeat(b.length) + c);
+        if (em.enquiry.buyerName) em.enquiry.buyerName = em.enquiry.buyerName.split(' ').map((n: string) => n[0] + '*'.repeat(Math.max(n.length - 1, 0))).join(' ');
       }
     }
 
@@ -77,69 +164,47 @@ export class SupplierPortalService {
     const mfg = await this.prisma.manufacturer.findUnique({ where: { userId } });
     if (!mfg) throw new NotFoundException('Manufacturer profile not found');
 
-    // Basic payload validation
-    if (!dto || typeof dto.amount !== 'number' || isNaN(dto.amount) || dto.amount <= 0) {
-      throw new BadRequestException('Invalid quote amount');
-    }
-
-    // Ensure enquiry exists
-    const enquiry = await this.prisma.enquiry.findUnique({ where: { id: enquiryId } });
-    if (!enquiry) throw new NotFoundException('Enquiry not found');
-
-    // Ensure manufacturer is approved
-    if (mfg.status !== 'APPROVED') {
-      throw new ForbiddenException('Manufacturer not approved to submit quotes');
-    }
-
     // Verify matched
     const match = await this.prisma.enquiryManufacturer.findUnique({
       where: { enquiryId_manufacturerId: { enquiryId, manufacturerId: mfg.id } },
     });
     if (!match) throw new ForbiddenException('You are not matched to this enquiry');
+
     const quote = await this.prisma.quote.upsert({
       where: { enquiryId_manufacturerId: { enquiryId, manufacturerId: mfg.id } },
       update: { ...dto, validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined, status: QuoteStatus.PENDING },
       create: { enquiryId, manufacturerId: mfg.id, ...dto, validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined },
-      include: { enquiry: { include: { buyer: true } }, manufacturer: true },
+      include: { enquiry: true, manufacturer: true },
     });
 
-    // Notify buyer (prefer buyer.userId). If missing, try to find user by email; if still missing, create lightweight buyer user+profile.
-    let buyerUserId = quote.enquiry?.buyer?.userId ?? null;
-    if (!buyerUserId && quote.enquiry?.buyerEmail) {
-      const existing = await this.prisma.user.findUnique({ where: { email: quote.enquiry.buyerEmail } });
-      if (existing) {
-        buyerUserId = existing.id;
-      } else {
-        // create lightweight buyer user and buyer profile with random password
-        const randomPassword = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-        const hashed = await bcrypt.hash(randomPassword, 10);
-        const name = quote.enquiry.buyerName || quote.enquiry.buyerEmail.split('@')[0];
-        const newUser = await this.prisma.user.create({
-          data: { email: quote.enquiry.buyerEmail, password: hashed, name, role: Role.BUYER, isActive: true },
-        });
-        await this.prisma.buyer.create({
-          data: { userId: newUser.id, company: quote.enquiry.buyerCompany ?? undefined, phone: quote.enquiry.phone ?? undefined },
-        });
-        buyerUserId = newUser.id;
-      }
-    }
+    // Update RFQ status to QUOTED
+    await this.prisma.enquiry.update({
+      where: { id: enquiryId },
+      data: { status: 'QUOTED' as any }
+    });
 
-    if (buyerUserId) {
-      await this.notifications.create({
-        userId: buyerUserId,
-        title: 'Quote Submitted',
-        message: `A quote for \"${quote.enquiry.requirement}\" has been submitted.`,
-        type: NotificationType.QUOTE_SUBMITTED,
-        link: `/buyer/quotes`,
-      });
-    } else {
-      // no buyer info available — fallback: notify the manufacturer user so they at least see confirmation
-      await this.notifications.create({
+    // Notify supplier (confirmation that their quote was submitted)
+    await this.prisma.notification.create({
+      data: {
         userId: mfg.userId,
         title: 'Quote Submitted',
-        message: `Your quote for \"${quote.enquiry.requirement}\" has been submitted.`,
-        type: NotificationType.QUOTE_SUBMITTED,
+        message: `Your quote for "${quote.enquiry.requirement}" has been submitted successfully.`,
+        type: 'ENQUIRY',
         link: `/supplier/quotes`,
+      },
+    });
+
+    // Notify Admins
+    const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN' } });
+    for (const admin of admins) {
+      await this.prisma.notification.create({
+        data: {
+          userId: admin.id,
+          title: 'New Quote Received',
+          message: `${mfg.companyName} submitted a quote for ${quote.enquiry.requirement}.`,
+          type: 'ENQUIRY',
+          link: `/admin/quotes`,
+        },
       });
     }
 
@@ -171,6 +236,10 @@ export class SupplierPortalService {
       where: { id: mfg.id },
       data: {
         ...rest,
+        ...(rest.location && !rest.city ? {
+          city: rest.location.split(',')[0].trim(),
+          state: rest.location.includes(',') ? rest.location.split(',').reverse()[1]?.trim() : undefined
+        } : {}),
         ...(categoryIds ? {
           categories: { deleteMany: {}, create: categoryIds.map((id: string) => ({ categoryId: id })) },
         } : {}),

@@ -38,7 +38,7 @@ export default function ManufacturerQuotesPage() {
           { label: 'Accepted',     value: accepted.length, color: '#10B981' },
           { label: 'Total Value',  value: `₹${total.toLocaleString('en-IN')}`, color: '#F5A623' },
         ].map(({ label, value, color }) => (
-          <div key={label} style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #EEF1F6' }}>
+          <div key={label} style={{ background: '#fff', borderRadius: 0, padding: 20, border: '1px solid #EEF1F6' }}>
             <div style={{ fontSize: 24, fontWeight: 800, color, marginBottom: 4 }}>{value}</div>
             <div style={{ fontSize: 12, color: '#9AA3B5', fontWeight: 600 }}>{label}</div>
           </div>
@@ -48,7 +48,7 @@ export default function ManufacturerQuotesPage() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {['ALL', 'PENDING', 'VIEWED', 'ACCEPTED', 'REJECTED', 'EXPIRED'].map(f => (
           <button key={f} onClick={() => setFilter(f)} style={{
-            padding: '6px 14px', borderRadius: 8, border: '1.5px solid', fontSize: 12,
+            padding: '6px 14px', borderRadius: 0, border: '1.5px solid', fontSize: 12,
             fontWeight: 600, cursor: 'pointer',
             background: filter === f ? '#0B1D3A' : '#fff',
             borderColor: filter === f ? '#0B1D3A' : '#EEF1F6',
@@ -61,10 +61,10 @@ export default function ManufacturerQuotesPage() {
 
       {isLoading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
-          <div style={{ width: 36, height: 36, border: '3px solid #F5A623', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+          <div style={{ width: 36, height: 36, border: '3px solid #F5A623', borderTopColor: 'transparent', borderRadius: 0, animation: 'spin 1s linear infinite' }} />
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ background: '#fff', borderRadius: 12, padding: 60, textAlign: 'center', border: '1px solid #EEF1F6' }}>
+        <div style={{ background: '#fff', borderRadius: 0, padding: 60, textAlign: 'center', border: '1px solid #EEF1F6' }}>
           <Package size={40} style={{ margin: '0 auto 12px', opacity: 0.3, display: 'block' }} color="#9AA3B5" />
           <p style={{ color: '#9AA3B5', fontSize: 14, fontWeight: 600 }}>
             {filter === 'ALL' ? 'No quotes submitted yet. Go to Enquiries to start quoting.' : `No ${filter.toLowerCase()} quotes.`}
@@ -76,7 +76,7 @@ export default function ManufacturerQuotesPage() {
             const cfg = STATUS_MAP[q.status] || STATUS_MAP['PENDING'];
             const Icon = cfg.icon;
             return (
-              <div key={q.id} style={{ background: '#fff', borderRadius: 12, padding: '16px 20px', border: '1px solid #EEF1F6', display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div key={q.id} style={{ background: '#fff', borderRadius: 0, padding: '16px 20px', border: '1px solid #EEF1F6', display: 'flex', alignItems: 'center', gap: 16 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: '#0B1D3A', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {q.enquiry?.requirement || 'Enquiry'}
@@ -92,7 +92,7 @@ export default function ManufacturerQuotesPage() {
                   <div style={{ fontSize: 22, fontWeight: 900, color: '#0B1D3A', marginBottom: 4 }}>
                     ₹{(q.amount || 0).toLocaleString('en-IN')}
                   </div>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, background: cfg.bg, color: cfg.color, padding: '3px 10px', borderRadius: 20 }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, background: cfg.bg, color: cfg.color, padding: '3px 10px', borderRadius: 0 }}>
                     <Icon size={11} /> {cfg.label}
                   </div>
                 </div>

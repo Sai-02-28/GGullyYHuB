@@ -23,14 +23,14 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
     catch { toast('Failed to send reply', 'error'); }
   };
 
-  if (isLoading) return <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm animate-pulse"><div className="h-40 bg-gray-50 rounded" /></div>;
+  if (isLoading) return <div className="bg-white rounded-none p-6 border border-gray-100 shadow-sm animate-pulse"><div className="h-40 bg-gray-50 rounded" /></div>;
 
   return (
     <div className="space-y-4">
       <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-bold text-gray-500 hover:text-orange-500 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Support Tickets
       </button>
-      <div className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
+      <div className="bg-white rounded-none p-8 border border-gray-100 shadow-sm">
         <div className="flex items-start justify-between mb-6">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -42,7 +42,7 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
           </div>
         </div>
         
-        <div className="p-5 rounded-2xl mb-8 bg-gray-50 border border-dashed border-gray-200">
+        <div className="p-5 rounded-none mb-8 bg-gray-50 border border-dashed border-gray-200">
           <p className="text-sm leading-relaxed text-gray-600">{ticket?.description}</p>
         </div>
 
@@ -54,7 +54,7 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 <p className="text-[10px] font-bold uppercase tracking-widest mb-1 mx-1" style={{ color: '#9AA3B5', textAlign: r.isAdmin ? 'left' : 'right' }}>
                   {r.isAdmin ? '🛡️ Platform Support' : '👤 You'} · {safeFormat(r.createdAt, 'MMM d, h:mm a')}
                 </p>
-                <div className={`px-5 py-3 rounded-2xl text-sm leading-relaxed shadow-sm ${r.isAdmin ? 'bg-blue-50 text-[#0B1D3A] rounded-tl-none' : 'bg-[#0B1D3A] text-white rounded-tr-none'}`}>
+                <div className={`px-5 py-3 rounded-none text-sm leading-relaxed shadow-sm ${r.isAdmin ? 'bg-blue-50 text-[#0B1D3A] rounded-tl-none' : 'bg-[#0B1D3A] text-white rounded-tr-none'}`}>
                   {r.message}
                 </div>
               </div>
@@ -115,7 +115,7 @@ export default function ManufacturerTicketsPage() {
         </div>
 
         {showForm && (
-          <div className="bg-white rounded-2xl p-8 border border-orange-200 shadow-xl shadow-orange-500/5">
+          <div className="bg-white rounded-none p-8 border border-orange-200 shadow-xl shadow-orange-500/5">
             <h2 className="text-xl font-bold mb-6" style={{ color: '#0B1D3A' }}>Create Support Request</h2>
             <form onSubmit={handleCreate} className="space-y-5">
               <div className="grid grid-cols-2 gap-5">
@@ -152,9 +152,9 @@ export default function ManufacturerTicketsPage() {
         )}
 
         <div className="grid grid-cols-1 gap-4">
-          {isLoading ? Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-2xl p-6 animate-pulse border border-gray-100 shadow-sm" />)
+          {isLoading ? Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-none p-6 animate-pulse border border-gray-100 shadow-sm" />)
           : (tickets as any[]).length === 0 ? (
-            <div className="bg-white rounded-2xl p-20 text-center border border-dashed border-gray-200">
+            <div className="bg-white rounded-none p-20 text-center border border-dashed border-gray-200">
               <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-10" />
               <p className="text-gray-500 font-bold text-lg">No support tickets found.</p>
               <p className="text-sm text-gray-400 mt-1">If you have any platform issues, feel free to raise a ticket.</p>
@@ -163,7 +163,7 @@ export default function ManufacturerTicketsPage() {
             <div className="grid grid-cols-1 gap-3">
               {(tickets as any[]).map((t: any) => (
                 <div key={t.id} onClick={() => setSelectedId(t.id)}
-                  className="bg-white rounded-2xl p-6 cursor-pointer border border-gray-100 shadow-sm hover:border-orange-200 hover:shadow-md transition-all group">
+                  className="bg-white rounded-none p-6 cursor-pointer border border-gray-100 shadow-sm hover:border-orange-200 hover:shadow-md transition-all group">
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2 mb-3">
@@ -176,7 +176,7 @@ export default function ManufacturerTicketsPage() {
                          <div className="flex items-center gap-1.5 text-xs font-bold text-gray-400">
                             <Clock className="w-3.5 h-3.5" /> {safeFormat(t.createdAt, 'MMM d, yyyy')}
                          </div>
-                         <div className="w-1 h-1 rounded-full bg-gray-200" />
+                         <div className="w-1 h-1 rounded-none bg-gray-200" />
                          <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Priority: {t.priority}</div>
                       </div>
                     </div>

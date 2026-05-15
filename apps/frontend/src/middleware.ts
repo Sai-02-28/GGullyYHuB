@@ -1,9 +1,15 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/', '/auth/login', '/auth/register', '/manufacturers', '/rfq', '/about', '/help', '/resources', '/listing', '/terms', '/privacy', '/careers', '/profile'];
+const PUBLIC_PATHS = [
+  '/', '/auth/login', '/auth/register', '/manufacturers', '/rfq', '/about', '/help', '/resources', 
+  '/listing', '/terms', '/privacy', '/careers', '/profile', 
+  '/logistics-register', '/logistics/register', '/logistics/pending-approval', '/logistics/rejected',
+  '/join/buyer'
+];
+
 const ROLE_PREFIXES: Record<string, string[]> = {
-  ADMIN:        ['/admin'],
+  ADMIN:        ['/admin/dashboard'],
   BUYER:        ['/buyer'],
   MANUFACTURER: ['/supplier'],
   LOGISTICS:    ['/logistics'],
@@ -12,13 +18,15 @@ const ROLE_PREFIXES: Record<string, string[]> = {
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Always allow public paths and static assets
-  if (PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/')) ||
-      pathname.startsWith('/_next') || pathname.startsWith('/api') ||
-      pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp)$/)) {
+  // 1. Check Public Whitelist FIRST
+  const isPublic = PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'));
+  const isAsset = pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp)$/);
+
+  if (isPublic || isAsset) {
     return NextResponse.next();
   }
 
+  // 2. Auth Required for everything else
   const token = req.cookies.get('gh_token')?.value;
   if (!token) {
     return NextResponse.redirect(new URL('/auth/login', req.url));

@@ -16,6 +16,7 @@ enum Role {
 
 enum ApprovalStatus {
   PENDING
+  PENDING_APPROVAL
   APPROVED
   REJECTED
 }
@@ -26,6 +27,11 @@ enum EnquiryStatus {
   MATCHED
   IN_PROGRESS
   CLOSED
+  OPEN
+  ACTIVE
+  QUOTED
+  EXPIRED
+  WAITING_FOR_MATCH
 }
 
 enum QuoteStatus {
@@ -66,6 +72,29 @@ enum ShipmentStatus {
   CANCELLED
 }
 
+enum TransportMode {
+  ROAD
+  AIR
+  RAIL
+  SEA
+  MULTI_MODAL
+}
+
+enum OperatingModel {
+  FLEET_OWNER
+  TRANSPORT_COMPANY
+  BROKER
+  COURIER_PARTNER
+  THREE_PL
+}
+
+enum ReadinessLevel {
+  BASIC
+  GROWING
+  STRONG
+  MARKETPLACE_READY
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -75,6 +104,38 @@ enum AuditAction {
   LOGIN
   LOGOUT
   VIEW
+}
+
+enum AssignmentPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AssignmentStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ConversationStatus {
+  ACTIVE
+  NEGOTIATION
+  QUOTE_REVISED
+  QUOTE_ACCEPTED
+  CLOSED
+  ARCHIVED
+}
+
+enum MessageType {
+  TEXT
+  SYSTEM
+  QUOTE_REVISION
+  QUOTE_ACCEPTANCE
+  QUOTE_REJECTION
+  FILE
 }
 
 model User {
@@ -95,6 +156,8 @@ model User {
   sentMessages         Message[]            @relation("SentMessages")
   conversations        ConversationUser[]
   tickets              Ticket[]
+  assignments          SalesAssignment[]    @relation("AssignedTo")
+  createdAssignments   SalesAssignment[]    @relation("AssignedBy")
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
   @@map("users")
@@ -103,7 +166,7 @@ model User {
 model Industry {
   id         String     @id @default(cuid())
   name       String     @unique
-  slug       String?
+  slug       String     @unique
   icon       String?
   categories Category[]
   createdAt  DateTime   @default(now())
@@ -114,7 +177,10 @@ model Industry {
 model Category {
   id            String                 @id @default(cuid())
   name          String
-  slug          String?
+  slug          String                 @unique
+  icon          String?
+  description   String?
+  isActive      Boolean                @default(true)
   industryId    String
   industry      Industry               @relation(fields: [industryId], references: [id], onDelete: Cascade)
   parentId      String?
@@ -122,7 +188,9 @@ model Category {
   children      Category[]             @relation("CategoryParent")
   capabilities  Capability[]
   enquiries     Enquiry[]
-  manufacturers ManufacturerCategory[]
+  manufacturers Manufacturer[]
+  m2m_manufacturers ManufacturerCategory[] @relation("CategoryToManufacturer")
+  salesAssignments   SalesAssignment[]
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
   @@unique([name, industryId])
@@ -132,9 +200,11 @@ model Category {
 model Capability {
   id            String                   @id @default(cuid())
   name          String
+  slug          String                   @unique
   categoryId    String
   category      Category                 @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   manufacturers ManufacturerCapability[]
+  enquiries     EnquiryCapability[]
   createdAt     DateTime                 @default(now())
   updatedAt     DateTime                 @updatedAt
   @@unique([name, categoryId])
@@ -153,17 +223,37 @@ model Manufacturer {
   city            String?
   state           String?
   pincode         String?
-  gstNumber       String?
+  gstNumber       String?                  @unique
   yearEstablished Int?
   employeeCount   String?
   description     String?
   website         String?
   certifications  String[]
   status          ApprovalStatus           @default(PENDING)
+  approvedAt      DateTime?
+  rejectedAt      DateTime?
+  rejectionReason String?
   rating          Float                    @default(0)
   totalOrders     Int                      @default(0)
   hasTrustSeal    Boolean                  @default(false)
-  categories      ManufacturerCategory[]
+  operatesPanIndia Boolean                 @default(false)
+  
+  categoryId      String?
+  category        Category?                @relation(fields: [categoryId], references: [id])
+  
+  enquiriesReceived Int                    @default(0)
+  quotesSubmitted   Int                    @default(0)
+  dailyQuoteLimit   Int                    @default(10)
+  quotesToday       Int                    @default(0)
+  lastQuoteDate     DateTime?
+  supplierScore     Float                  @default(0)
+  responseScore     Float                  @default(0)
+  reliabilityScore  Float                  @default(0)
+  averageResponseTime Int                  @default(0)
+  quoteAcceptanceRate Float                @default(0)
+  rfqParticipationRate Float               @default(0)
+
+  categories  ManufacturerCategory[] @relation("ManufacturerToCategory")
   capabilities    ManufacturerCapability[]
   enquiries       EnquiryManufacturer[]
   quotes          Quote[]
@@ -175,8 +265,8 @@ model Manufacturer {
 model ManufacturerCategory {
   manufacturerId String
   categoryId     String
-  manufacturer   Manufacturer @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
-  category       Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  manufacturer   Manufacturer @relation("ManufacturerToCategory", fields: [manufacturerId], references: [id], onDelete: Cascade)
+  category       Category     @relation("CategoryToManufacturer", fields: [categoryId], references: [id], onDelete: Cascade)
   @@id([manufacturerId, categoryId])
   @@map("manufacturer_categories")
 }
@@ -212,6 +302,13 @@ model Buyer {
   @@map("buyers")
 }
 
+enum OnboardingStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  APPROVED
+  REJECTED
+}
+
 model LogisticsProvider {
   id            String           @id @default(cuid())
   userId        String           @unique
@@ -221,10 +318,57 @@ model LogisticsProvider {
   email         String           @unique
   phone         String
   location      String
-  vehicleTypes  String[]
-  serviceAreas  String[]
-  gstNumber     String?
-  status        ApprovalStatus   @default(PENDING)
+  
+  // Onboarding Progress
+  onboardingStep       Int             @default(1)
+  onboardingStatus     OnboardingStatus @default(DRAFT)
+  onboardingCompleted  Boolean         @default(false)
+  onboardingSubmittedAt DateTime?
+  draftSavedAt         DateTime        @default(now())
+
+  // Business Verification (Step 2)
+  gstNumber             String?           @unique
+  panNumber             String?
+  cinNumber             String?
+  yearsInBusiness       Int?
+  operatingModel        OperatingModel?
+  activeVehicleCount    Int              @default(0)
+  gstCertificateUrl     String?
+  businessRegDocUrl     String?
+  
+  // Operations & Logistics (Step 3)
+  vTypes        LogisticsProviderVehicleType[]
+  sAreas        LogisticsProviderServiceArea[]
+  vCapacities   LogisticsProviderVehicleCapacity[]
+  transportModes        TransportMode[]
+  operatesPanIndia      Boolean          @default(false)
+  trackingEnabled       Boolean          @default(false)
+  insuranceSupported    Boolean          @default(false)
+  coldChainSupported    Boolean          @default(false)
+  expressDeliverySupported Boolean       @default(false)
+  
+  // Business Profile (Step 4)
+  companyDescription    String?
+  specializations       String[]
+  industriesServed      String[]
+  insuranceCoverage     String?
+  insuranceDocUrl       String?
+  certifications        String[]
+  keyClients            String[]
+  companyLogoUrl        String?
+  dispatchContactNumber String?
+  
+  onboardingReadinessScore Int           @default(0)
+  onboardingReadinessLevel ReadinessLevel @default(BASIC)
+  
+  status        ApprovalStatus   @default(PENDING_APPROVAL)
+  
+  approvedBy    String?
+  approvedAt    DateTime?
+  rejectedBy    String?
+  rejectedAt    DateTime?
+  rejectionReason String?
+
   rating        Float            @default(0)
   totalShipments Int             @default(0)
   quotes        TransportQuote[]
@@ -234,12 +378,71 @@ model LogisticsProvider {
   @@map("logistics_providers")
 }
 
+
+model VehicleCapacity {
+  id        String   @id @default(cuid())
+  name      String   @unique // e.g. "5 Ton"
+  slug      String   @unique
+  providers LogisticsProviderVehicleCapacity[]
+  createdAt DateTime @default(now())
+  @@map("vehicle_capacities")
+}
+
+model LogisticsProviderVehicleCapacity {
+  id                  String            @id @default(cuid())
+  logisticsProviderId String
+  logisticsProvider   LogisticsProvider @relation(fields: [logisticsProviderId], references: [id], onDelete: Cascade)
+  vehicleCapacityId   String
+  vehicleCapacity     VehicleCapacity   @relation(fields: [vehicleCapacityId], references: [id], onDelete: Cascade)
+  @@unique([logisticsProviderId, vehicleCapacityId])
+  @@map("logistics_provider_vehicle_capacities")
+}
+
+model ServiceArea {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  providers LogisticsProviderServiceArea[]
+  createdAt DateTime @default(now())
+  @@map("service_areas")
+}
+
+model LogisticsProviderServiceArea {
+  id                  String            @id @default(cuid())
+  logisticsProviderId String
+  logisticsProvider   LogisticsProvider @relation(fields: [logisticsProviderId], references: [id], onDelete: Cascade)
+  serviceAreaId       String
+  serviceArea         ServiceArea       @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
+  @@unique([logisticsProviderId, serviceAreaId])
+  @@map("logistics_provider_service_areas")
+}
+
+model VehicleType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  providers LogisticsProviderVehicleType[]
+  createdAt DateTime @default(now())
+  @@map("vehicle_types")
+}
+
+model LogisticsProviderVehicleType {
+  id                  String            @id @default(cuid())
+  logisticsProviderId String
+  logisticsProvider   LogisticsProvider @relation(fields: [logisticsProviderId], references: [id], onDelete: Cascade)
+  vehicleTypeId       String
+  vehicleType         VehicleType       @relation(fields: [vehicleTypeId], references: [id], onDelete: Cascade)
+  @@unique([logisticsProviderId, vehicleTypeId])
+  @@map("logistics_provider_vehicle_types")
+}
+
 model Enquiry {
   id                   String                @id @default(cuid())
   enquiryNumber        String                @unique
   requirement          String
   categoryId           String
   category             Category              @relation(fields: [categoryId], references: [id])
+  capabilities         EnquiryCapability[]
   quantity             String
   unit                 String?
   budgetMin            Float?
@@ -247,6 +450,8 @@ model Enquiry {
   targetDeliveryDate   DateTime?
   description          String?
   location             String?
+  city                 String?
+  state                String?
   phone                String?
   buyerName            String?
   buyerEmail           String?
@@ -254,11 +459,34 @@ model Enquiry {
   buyerId              String?
   buyer                Buyer?                @relation(fields: [buyerId], references: [id])
   status               EnquiryStatus         @default(DRAFT)
+  
+  matchedCount         Int                   @default(0)
+  quoteCount           Int                   @default(0)
+  viewCount            Int                   @default(0)
+  marketplaceLocation  String?
+  qualityScore         Int                   @default(0)
+  isPriority           Boolean               @default(false)
+  supplierViews        Int                   @default(0)
+  supplierImpressions  Int                   @default(0)
+  isFlagged            Boolean               @default(false)
+  isHidden             Boolean               @default(false)
+  moderationNotes      String?
+
   matchedManufacturers EnquiryManufacturer[]
   quotes               Quote[]
+  conversations        Conversation[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
   @@map("enquiries")
+}
+
+model EnquiryCapability {
+  enquiryId    String
+  capabilityId String
+  enquiry      Enquiry    @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  capability   Capability @relation(fields: [capabilityId], references: [id], onDelete: Cascade)
+  @@id([enquiryId, capabilityId])
+  @@map("enquiry_capabilities")
 }
 
 model EnquiryManufacturer {
@@ -268,6 +496,7 @@ model EnquiryManufacturer {
   manufacturer   Manufacturer @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
   notifiedAt     DateTime     @default(now())
   viewedAt       DateTime?
+  matchPriority  Int          @default(3) // 1: Local, 2: Nearby, 3: Pan-India
   @@id([enquiryId, manufacturerId])
   @@map("enquiry_manufacturers")
 }
@@ -286,6 +515,7 @@ model Quote {
   status         QuoteStatus  @default(PENDING)
   viewedAt       DateTime?
   acceptedAt     DateTime?
+  conversations  Conversation[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   @@unique([enquiryId, manufacturerId])
@@ -295,7 +525,11 @@ model Quote {
 model Conversation {
   id           String             @id @default(cuid())
   title        String?
-  enquiryId    String?
+  enquiryId    String
+  enquiry      Enquiry            @relation(fields: [enquiryId], references: [id])
+  quoteId      String?
+  quote        Quote?             @relation(fields: [quoteId], references: [id])
+  status       ConversationStatus @default(ACTIVE)
   participants ConversationUser[]
   messages     Message[]
   createdAt    DateTime           @default(now())
@@ -316,10 +550,14 @@ model ConversationUser {
 model Message {
   id             String       @id @default(cuid())
   conversationId String
-  senderId       String
+  senderId       String?      // Null for system messages
   content        String
+  type           MessageType  @default(TEXT)
+  metadata       Json?        // For quote revisions, etc.
+  attachmentUrl  String?
+  attachmentName String?
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender         User         @relation("SentMessages", fields: [senderId], references: [id])
+  sender         User?        @relation("SentMessages", fields: [senderId], references: [id])
   createdAt      DateTime     @default(now())
   @@map("messages")
 }
@@ -445,4 +683,30 @@ model AuditLog {
   notes     String?
   createdAt DateTime    @default(now())
   @@map("audit_logs")
+}
+
+model SalesAssignment {
+  id                 String   @id @default(cuid())
+
+  categoryId         String
+  category           Category @relation(fields: [categoryId], references: [id])
+
+  assignedToId       String
+  assignedTo         User @relation("AssignedTo", fields: [assignedToId], references: [id])
+
+  assignedById       String
+  assignedBy         User @relation("AssignedBy", fields: [assignedById], references: [id])
+
+  priority           AssignmentPriority @default(MEDIUM)
+  status             AssignmentStatus   @default(PENDING)
+
+  notes              String?
+  acquisitionGoal    Int?
+  deadline           DateTime?
+  completedAt        DateTime?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("sales_assignments")
 }

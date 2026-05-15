@@ -1,32 +1,34 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
-  Search, MapPin, ChevronDown, HelpCircle, X, Menu
+  MapPin, ChevronDown, HelpCircle, X, Menu
 } from 'lucide-react';
+import { GlobalSearch } from '@/components/ui/GlobalSearch';
 import { useAuth } from '@/store/auth';
 import { useLocation } from '@/store/location';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { LocationSearch } from '@/components/ui/LocationSearch';
+import { Logo } from '@/components/ui/Logo';
 
 /* ─── Help Dropdown ─────────────────────────────────────────────────────────── */
 function HelpDropdown({ onClose, onAction }: { onClose: () => void, onAction: (type: string) => void }) {
   const router = useRouter();
   return (
-    <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: '-60px', background: 'white', border: '1px solid #EEF1F6', borderRadius: '12px', boxShadow: '0 20px 60px rgba(11,29,58,.18)', width: '300px', zIndex: 300, animation: 'dropIn .2s ease', overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: '-60px', background: 'white', border: '1px solid #EEF1F6', borderRadius: 0, boxShadow: '0 20px 60px rgba(11,29,58,.18)', width: '300px', zIndex: 300, animation: 'dropIn .2s ease', overflow: 'hidden' }}>
       <div className="px-4 pb-3 pt-3" style={{ borderBottom: '1px solid #EEF1F6', background: '#F8F9FC' }}>
         <p className="text-[10px] font-black uppercase tracking-wider mb-2" style={{ color: '#9AA3B5' }}>Find Answers to Your Queries</p>
         <div className="flex gap-2">
-          <button onClick={() => { router.push('/help'); onClose(); }} className="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all hover:opacity-90" style={{ background: '#F5A623', color: '#0B1D3A' }}>For Buying</button>
-          <button onClick={() => { router.push('/help'); onClose(); }} className="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold border transition-all hover:bg-gray-50" style={{ color: '#0B1D3A', borderColor: '#EEF1F6' }}>For Selling</button>
+          <button onClick={() => { router.push('/help?type=buying'); onClose(); }} className="flex-1 py-1.5 px-3 rounded-none text-xs font-bold transition-all hover:opacity-90" style={{ background: '#F5A623', color: '#0B1D3A' }}>For Buying</button>
+          <button onClick={() => { router.push('/help?type=selling'); onClose(); }} className="flex-1 py-1.5 px-3 rounded-none text-xs font-bold border transition-all hover:bg-gray-50" style={{ color: '#0B1D3A', borderColor: '#EEF1F6' }}>For Selling</button>
         </div>
       </div>
       {[
         { label: 'Share Feedback', action: () => onAction('feedback') },
         { label: 'Raise a Complaint', action: () => onAction('complaint') },
         { label: 'Email Us', action: () => window.open('mailto:hello@gullysales.com') },
-        { label: 'Call Us', action: () => window.open('tel:+918095858589') },
+        { label: 'Call Us', action: () => onAction('phone') },
       ].map(item => (
         <button key={item.label} onClick={() => { item.action(); onClose(); }}
           className="w-full flex items-center px-4 py-2.5 text-left text-xs font-bold transition-colors hover:bg-orange-50"
@@ -43,15 +45,36 @@ function ActionModal({ type, onClose }: { type: string; onClose: () => void }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(11,29,58,.55)' }}
       onClick={onClose}>
-      <div style={{ background: 'white', borderRadius: '16px', padding: '32px', maxWidth: '460px', width: '90%', boxShadow: '0 24px 80px rgba(0,0,0,.25)' }}
+      <div style={{ background: 'white', borderRadius: 0, padding: '32px', maxWidth: '460px', width: '90%', boxShadow: '0 24px 80px rgba(0,0,0,.25)' }}
         onClick={e => e.stopPropagation()}>
         <h2 className="text-xl font-black mb-1" style={{ color: '#0B1D3A' }}>{type === 'feedback' ? 'Share Feedback' : 'Raise a Complaint'}</h2>
         <p className="text-xs mb-5" style={{ color: '#9AA3B5' }}>{type === 'feedback' ? 'Tell us what you think about GullyHub' : 'Report an issue with a supplier or order'}</p>
         <textarea className="inp inp-area w-full mb-4" rows={4} placeholder={type === 'feedback' ? 'Your feedback...' : 'Describe the issue...'} />
         <div className="flex gap-3 justify-end">
-          <button onClick={onClose} className="px-4 py-2 text-xs font-bold rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors" style={{ color: '#0B1D3A' }}>Cancel</button>
-          <button onClick={onClose} className="px-5 py-2 text-xs font-bold rounded-lg text-white transition-colors" style={{ background: '#F5A623' }}>Submit</button>
+          <button onClick={onClose} className="px-4 py-2 text-xs font-bold rounded-none border border-gray-200 hover:bg-gray-50 transition-colors" style={{ color: '#0B1D3A' }}>Cancel</button>
+          <button onClick={onClose} className="px-5 py-2 text-xs font-bold rounded-none text-white transition-colors" style={{ background: '#F5A623' }}>Submit</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function PhoneModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(11,29,58,.55)' }}
+      onClick={onClose}>
+      <div style={{ background: 'white', borderRadius: 0, padding: '40px 32px', maxWidth: '400px', width: '90%', textAlign: 'center', boxShadow: '0 24px 80px rgba(0,0,0,.25)' }}
+        onClick={e => e.stopPropagation()}>
+        <div className="w-16 h-16 bg-orange-50 flex items-center justify-center mx-auto mb-6">
+          <HelpCircle className="w-8 h-8 text-[#F5A623]" />
+        </div>
+        <h2 className="text-2xl font-black mb-2" style={{ color: '#0B1D3A' }}>Call Our Support</h2>
+        <p className="text-sm mb-6" style={{ color: '#9AA3B5' }}>Our experts are ready to help you with your manufacturing needs.</p>
+        <div className="py-4 px-6 bg-[#F8F9FC] border border-[#EEF1F6] mb-8">
+          <p className="text-xs font-black text-[#9AA3B5] uppercase tracking-widest mb-1">Support Number</p>
+          <a href="tel:+918095858589" className="text-xl font-black" style={{ color: '#F5A623' }}>+91-8095858589</a>
+        </div>
+        <button onClick={onClose} className="btn btn-primary w-full btn-lg">Close</button>
       </div>
     </div>
   );
@@ -64,21 +87,22 @@ export function Navbar({ onShowPopup }: { onShowPopup?: () => void }) {
   const [showLoc, setShowLoc] = useState(false);
   const [modalType, setModalType] = useState<string | null>(null);
   const { location, setLocation } = useLocation();
-  const [query, setQuery] = useState('');
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const helpRef = useRef<HTMLDivElement>(null);
-
-  const handleSearch = () => {
-    if (!query.trim()) return;
-    router.push(`/manufacturers?q=${encodeURIComponent(query)}&loc=${encodeURIComponent(location)}`);
-  };
 
   useEffect(() => {
     const h = (e: MouseEvent) => { if (helpRef.current && !helpRef.current.contains(e.target as Node)) setShowHelp(false); };
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
   }, []);
+
+  const userPortalHref = user?.role === 'ADMIN' ? '/admin/dashboard'
+    : user?.role === 'MANUFACTURER' ? '/supplier/dashboard'
+      : user?.role === 'LOGISTICS' ? '/logistics/dashboard'
+        : '/buyer/dashboard';
+
+  const isUserAdmin = user?.role === 'ADMIN';
 
   const navLinks = [
     { key: 'manufacturers', label: 'Manufacturers', href: '/manufacturers' },
@@ -97,45 +121,34 @@ export function Navbar({ onShowPopup }: { onShowPopup?: () => void }) {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px', height: '64px' }}>
 
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 transition-opacity hover:opacity-80">
-              <img src="/logo.jpg" alt="GullyHub" style={{ width: '38px', height: '38px', borderRadius: '8px', objectFit: 'contain' }} />
-              <div className="hidden sm:block">
-                <h1 className="font-black text-xl leading-none tracking-tight" style={{ color: '#0B1D3A' }}>GullyHub</h1>
-                <p className="text-[9px] font-bold text-orange-500 uppercase tracking-widest mt-0.5">Manufacturing Marketplace</p>
-              </div>
-            </Link>
-
-            {/* Search Bar */}
-            <div className="hidden md:flex flex-1 max-w-[540px] items-center" style={{ height: '42px', border: '1.5px solid #D1D5DB', borderRadius: '8px', overflow: 'hidden' }}>
-              <LocationSearch value={location} onChange={setLocation} />
-              <div className="flex-1 h-full flex items-center px-3">
-                <input value={query} onChange={e => setQuery(e.target.value)}
-                  placeholder="Search products, services..."
-                  className="w-full text-sm font-medium outline-none placeholder:text-gray-400"
-                  style={{ background: 'transparent' }}
-                  onKeyDown={e => e.key === 'Enter' && handleSearch()} />
-              </div>
-              <button onClick={handleSearch}
-                className="flex items-center gap-1.5 px-5 h-full text-sm font-black transition-all"
-                style={{ background: '#F5A623', color: '#0B1D3A' }}>
-                <Search className="w-4 h-4" />
-                <span className="hidden lg:inline">Search</span>
-              </button>
+            <div className="flex-1">
+              <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 transition-opacity hover:opacity-80">
+                <Logo size={38} />
+              </Link>
             </div>
 
-            {/* Auth Actions */}
-            <div className="flex items-center gap-2">
+            {/* Search Bar — B2B Discovery Engine */}
+            <div className="hidden md:flex flex-[2] justify-center">
+              <div style={{ display: 'flex', alignItems: 'center', width: '100%', maxWidth: '580px', height: '42px', border: '1.5px solid #D1D5DB', borderRadius: 0, overflow: 'visible' }}>
+                <LocationSearch value={location} onChange={setLocation} variant="ghost" />
+                <div style={{ width: '1px', height: '24px', background: '#D1D5DB', flexShrink: 0 }} />
+                <GlobalSearch location={location} />
+              </div>
+            </div>
+
+            <div className="flex-1 flex items-center justify-end gap-2">
               <NotificationBell />
               <div className="hidden md:flex items-center gap-2">
-                <Link href="/auth/login"
+                <button 
+                  onClick={() => isAuthenticated ? router.push(userPortalHref) : router.push('/auth/login')}
                   className="px-4 py-2 text-xs font-bold border hover:bg-slate-50 transition-colors"
-                  style={{ borderRadius: '8px', borderColor: '#D1D5DB', color: '#0B1D3A' }}>
-                  Login / Sign Up
-                </Link>
-                <Link href="/profile"
+                  style={{ borderRadius: 0, borderColor: '#D1D5DB', color: '#0B1D3A' }}>
+                  Login / Signup
+                </button>
+                <Link href={isUserAdmin ? '/admin/dashboard' : '/admin/login'}
                   className="px-4 py-2 text-xs font-bold text-white transition-all"
-                  style={{ borderRadius: '8px', background: '#0B1D3A' }}>
-                  List your profile
+                  style={{ borderRadius: 0, background: '#0B1D3A' }}>
+                  My Portal
                 </Link>
               </div>
               <button className="md:hidden p-2 text-slate-700" onClick={() => setShowMobile(!showMobile)}>
@@ -182,24 +195,21 @@ export function Navbar({ onShowPopup }: { onShowPopup?: () => void }) {
           <div style={{ padding: '16px 24px 20px', borderTop: '1px solid #EEF1F6', background: 'white', animation: 'fadeIn .2s ease' }}>
             {/* Mobile search */}
             <div className="flex gap-2 mb-4">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '0 12px', background: '#F8F9FC', border: '1px solid #E2E8F0', borderRadius: '8px', flexShrink: 0, cursor: 'pointer' }}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '0 12px', background: '#F8F9FC', border: '1px solid #E2E8F0', borderRadius: 0, flexShrink: 0, cursor: 'pointer' }}
                 onClick={() => setShowLoc(!showLoc)}>
                 <MapPin style={{ width: '14px', height: '14px', color: '#F5A623' }} />
                 <span className="text-xs font-bold">{location}</span>
               </div>
-              <input value={query} onChange={e => setQuery(e.target.value)}
-                placeholder="Search..." className="inp flex-1 text-sm h-[38px]" style={{ borderRadius: '8px' }} />
-              <button onClick={() => { handleSearch(); setShowMobile(false); }}
-                className="px-3 rounded-lg" style={{ background: '#F5A623', color: '#0B1D3A' }}>
-                <Search className="w-4 h-4" />
-              </button>
+              <div style={{ flex: 1, border: '1px solid #E2E8F0', borderRadius: 0, overflow: 'visible' }}>
+                <GlobalSearch location={location} compact onNavigate={() => setShowMobile(false)} />
+              </div>
             </div>
 
             {showLoc && (
-              <div className="mb-4 grid grid-cols-2 gap-1.5 p-3 bg-gray-50 rounded-xl">
+              <div className="mb-4 grid grid-cols-2 gap-1.5 p-3 bg-gray-50 rounded-none">
                 {cities.map(c => (
                   <button key={c} onClick={() => { setLocation(c); setShowLoc(false); }}
-                    className="text-left px-3 py-2 text-[10px] font-black uppercase tracking-widest hover:bg-orange-100 rounded-lg transition-colors"
+                    className="text-left px-3 py-2 text-[10px] font-black uppercase tracking-widest hover:bg-orange-100 rounded-none transition-colors"
                     style={{ color: '#0B1D3A', background: location === c ? '#FFF7ED' : 'transparent' }}>{c}</button>
                 ))}
               </div>
@@ -214,18 +224,31 @@ export function Navbar({ onShowPopup }: { onShowPopup?: () => void }) {
                 style={{ color: '#0B1D3A' }} onClick={() => setShowMobile(false)}>Help Center</Link>
             </div>
 
-            <div className="flex gap-2 mt-6">
-              <Link href="/auth/login" className="flex-1 py-2.5 text-center text-xs font-bold border border-gray-200 rounded-lg"
-                style={{ color: '#0B1D3A' }} onClick={() => setShowMobile(false)}>Login / Sign Up</Link>
-              <Link href="/profile" className="flex-1 py-2.5 text-center text-xs font-bold text-white rounded-lg"
-                style={{ background: '#0B1D3A' }} onClick={() => setShowMobile(false)}>List your profile</Link>
+            <div className="flex flex-col gap-2 mt-6">
+              <button 
+                onClick={() => { 
+                  if (isAuthenticated) router.push(userPortalHref);
+                  else router.push('/auth/login');
+                  setShowMobile(false);
+                }}
+                className="w-full py-2.5 text-center text-xs font-bold border border-gray-200 rounded-none"
+                style={{ color: '#0B1D3A' }}>
+                Login / Signup
+              </button>
+              <Link href={isUserAdmin ? '/admin/dashboard' : '/admin/login'} 
+                className="w-full py-2.5 text-center text-xs font-bold text-white rounded-none"
+                style={{ background: '#0B1D3A' }} 
+                onClick={() => setShowMobile(false)}>
+                My Portal
+              </Link>
             </div>
           </div>
         )}
       </nav>
 
       {/* Modals */}
-      {modalType && <ActionModal type={modalType} onClose={() => setModalType(null)} />}
+      {modalType === 'phone' && <PhoneModal onClose={() => setModalType(null)} />}
+      {(modalType === 'feedback' || modalType === 'complaint') && <ActionModal type={modalType} onClose={() => setModalType(null)} />}
     </>
   );
 }

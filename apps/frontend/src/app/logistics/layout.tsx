@@ -1,68 +1,133 @@
 'use client';
 import Link from 'next/link';
-import { NotificationBell } from '@/components/ui/NotificationBell';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/store/auth';
-import { LayoutDashboard, Truck, Package, MapPin, LogOut, ChevronRight, Bell, User, FileText } from 'lucide-react';
+import { 
+  LayoutDashboard, Truck, Package, MapPin, LogOut, 
+  ChevronRight, Bell, User, FileText 
+} from 'lucide-react';
+import { Logo } from '@/components/ui/Logo';
+import { BrandedLoader } from '@/components/ui/BrandedLoader';
+import { NotificationBell } from '@/components/ui/NotificationBell';
+
+/* ─── Design Tokens ─────────────────────────────────────────────────── */
+const NAV_BG = '#0B1D3A';
+const ACCENT = '#F5A623'; // Amber
 
 const NAV = [
   { href:'/logistics/dashboard', label:'Dashboard',  icon:LayoutDashboard },
   { href:'/logistics/shipments', label:'Shipments',  icon:Truck },
   { href:'/logistics/quotes',    label:'My Quotes',  icon:Package },
   { href:'/logistics/tracking',  label:'Tracking',   icon:MapPin },
-  { href:'/logistics/profile',  label:'Profile',   icon:User },
-  { href:'/logistics/tickets',  label:'Support',   icon:FileText },
+  { href:'/logistics/profile',   label:'Profile',    icon:User },
+  { href:'/logistics/tickets',   label:'Support',    icon:FileText },
 ];
 
 export default function LogisticsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, logout, initialized } = useAuth();
   const router = useRouter();
+
+  const isPublicLogisticsPage = pathname.startsWith('/logistics/register') || 
+                                pathname.startsWith('/logistics/pending-approval') || 
+                                pathname.startsWith('/logistics/rejected');
+
   const handleLogout = () => { logout(); router.push('/auth/login'); };
 
+  if (isPublicLogisticsPage) {
+    return <div style={{ minHeight: '100vh', background: '#F8F9FC' }}>{children}</div>;
+  }
+
+  if (initialized) {
+    if (!user) {
+      router.push('/auth/login');
+      return null;
+    }
+    if (user.role !== 'LOGISTICS') {
+      router.push('/');
+      return null;
+    }
+    
+    const status = user.logistics?.status;
+    if (status === 'PENDING' || status === 'PENDING_APPROVAL') {
+      router.push('/logistics/pending-approval');
+      return null;
+    }
+    if (status === 'REJECTED') {
+      router.push('/logistics/rejected');
+      return null;
+    }
+  } else {
+    return <BrandedLoader message="ACCESSING LOGISTICS MATRIX..." />;
+  }
+
+  const isApproved = user.logistics?.status === 'APPROVED';
+
   return (
-    <div style={{ display:'flex', height:'100vh', background:'#F8F9FC' }}>
-      <aside style={{ width:252, background:'linear-gradient(180deg,#0B2A4A 0%,#103A60 100%)', display:'flex', flexDirection:'column', flexShrink:0 }}>
-        <div style={{ padding:'24px 20px 20px', borderBottom:'1px solid rgba(255,255,255,.08)' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:8 }}>
-            <div style={{ width:36, height:36, borderRadius:10, background:'#00BCD4', display:'flex', alignItems:'center', justifyContent:'center' }}><Truck size={18} color="#fff" /></div>
-            <div>
-              <div style={{ color:'#fff', fontWeight:800, fontSize:16 }}>GullyHub</div>
-              <div style={{ color:'#00BCD4', fontSize:10, fontWeight:700, letterSpacing:'.08em', textTransform:'uppercase' }}>Logistics Portal</div>
-            </div>
+    <div style={{ minHeight: '100vh', background: '#F8F9FC', display: 'flex', flexDirection: 'column' }}>
+      {/* ─── Unified Top Header ─────────────────────────────────────── */}
+      <header style={{ background: NAV_BG, borderBottom: `4px solid ${ACCENT}`, position: 'sticky', top: 0, zIndex: 100 }}>
+        <div style={{ maxWidth: 1400, margin: '0 auto', padding: '0 24px', height: 72, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
+            <Link href="/logistics/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
+              <Logo size="lg" light />
+              <div style={{ height: 24, width: 1, background: 'rgba(255,255,255,0.15)' }} />
+              <span style={{ fontSize: 13, fontWeight: 900, color: '#fff', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Logistics Portal</span>
+            </Link>
+
+            <nav style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              {NAV.map(item => {
+                const active = pathname === item.href || (item.href !== '/logistics/dashboard' && pathname.startsWith(item.href));
+                return (
+                  <Link key={item.label} href={item.href} style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px',
+                    textDecoration: 'none', color: active ? '#fff' : 'rgba(255,255,255,0.6)',
+                    fontSize: 13, fontWeight: 700, transition: 'all 0.2s',
+                    background: active ? 'rgba(255,255,255,0.08)' : 'transparent'
+                  }}>
+                    <item.icon size={16} /> {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-          {user && (
-            <div style={{ background:'rgba(255,255,255,.06)', borderRadius:8, padding:'8px 10px' }}>
-              <div style={{ color:'#fff', fontSize:13, fontWeight:600 }}>{user.name}</div>
-              <div style={{ color:'rgba(255,255,255,.4)', fontSize:11 }}>{user.email}</div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+            {/* Provider Badge */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ textAlign: 'right' }}>
+                <p style={{ fontSize: 12, fontWeight: 800, color: '#fff', marginBottom: 2 }}>{user.name}</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: isApproved ? '#10B981' : ACCENT }} />
+                  <span style={{ fontSize: 10, fontWeight: 700, color: isApproved ? '#10B981' : ACCENT, textTransform: 'uppercase' }}>
+                    {isApproved ? 'Marketplace Ready' : 'Verification In Progress'}
+                  </span>
+                </div>
+              </div>
+              <div style={{ width: 36, height: 36, background: isApproved ? '#10B981' : ACCENT, display: 'flex', alignItems: 'center', justifyContent: 'center', color: NAV_BG, fontWeight: 900, fontSize: 14 }}>
+                {user.name[0]}
+              </div>
             </div>
-          )}
-        </div>
-        <nav style={{ flex:1, padding:'16px 12px' }}>
-          {NAV.map(({ href, label, icon:Icon }) => {
-            const active = pathname === href || pathname.startsWith(href+'/');
-            return (
-              <Link key={href} href={href} style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:8, marginBottom:2, background:active?'rgba(0,188,212,.15)':'transparent', borderLeft:active?'3px solid #00BCD4':'3px solid transparent', color:active?'#00BCD4':'rgba(255,255,255,.65)', fontWeight:active?700:500, fontSize:14, textDecoration:'none', transition:'all .15s' }}>
-                <Icon size={16} />{label}{active&&<ChevronRight size={14} style={{ marginLeft:'auto' }} />}
-              </Link>
-            );
-          })}
-        </nav>
-        <div style={{ padding:12, borderTop:'1px solid rgba(255,255,255,.08)' }}>
-          <button onClick={handleLogout} style={{ display:'flex', alignItems:'center', gap:8, width:'100%', padding:'10px 12px', borderRadius:8, background:'transparent', border:'none', color:'rgba(255,255,255,.45)', fontSize:13, cursor:'pointer' }}>
-            <LogOut size={15} /> Sign Out
-          </button>
-        </div>
-      </aside>
-      <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden' }}>
-        <header style={{ height:60, background:'#fff', borderBottom:'1px solid #EEF1F6', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 24px', flexShrink:0 }}>
-          <div style={{ fontSize:15, fontWeight:600, color:'#0B1D3A' }}>
-            {NAV.find(n => pathname.startsWith(n.href))?.label || 'Logistics Portal'}
+
+            <NotificationBell />
+
+            <button onClick={handleLogout} style={{ 
+              background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600
+            }}>
+              <LogOut size={16} /> Logout
+            </button>
           </div>
-          <button style={{ background:'none', border:'none', cursor:'pointer', color:'#9AA3B5' }}><Bell size={18} /></button>
-        </header>
-        <main style={{ flex:1, overflowY:'auto', padding:24 }}>{children}</main>
-      </div>
+        </div>
+      </header>
+
+      {/* ─── Main Content Area ─────────────────────────────────────── */}
+      <main style={{ flex: 1, position: 'relative' }}>
+        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

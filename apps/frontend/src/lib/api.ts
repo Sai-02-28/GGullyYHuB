@@ -16,7 +16,8 @@ apiClient.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err.response?.status === 401 && typeof window !== 'undefined') {
-      if (!window.location.pathname.includes('/auth')) {
+      const p = window.location.pathname;
+      if (!p.includes('/auth') && !p.includes('/logistics/register') && !p.includes('/join')) {
         Cookies.remove('gh_token'); localStorage.removeItem('gh_token'); localStorage.removeItem('gh_user');
         window.location.href = '/auth/login';
       }
@@ -53,6 +54,8 @@ export const enquiriesApi = {
   createDraft: (data: any) => apiClient.post('/enquiries', data).then(r => r.data),
   // STEP 2: Full form - completes draft, runs matching
   complete: (id: string, data: any) => apiClient.patch(`/enquiries/${id}/complete`, data).then(r => r.data),
+  // IndiaMART Style: Post RFQ as guest with lead capture
+  postAsGuest: (id: string, data: any) => apiClient.post(`/enquiries/${id}/guest`, data).then(r => r.data),
   updateStatus: (id: string, status: string) => apiClient.patch(`/enquiries/${id}/status`, { status }).then(r => r.data),
 };
 
@@ -103,7 +106,10 @@ export const messagesApi = {
   getConversation: (id: string) => apiClient.get(`/messages/conversations/${id}`).then(r => r.data),
   createConversation: (data: any) => apiClient.post('/messages/conversations', data).then(r => r.data),
   getMessages: (convId: string) => apiClient.get(`/messages/conversations/${convId}/messages`).then(r => r.data),
-  sendMessage: (convId: string, content: string) => apiClient.post(`/messages/conversations/${convId}/messages`, { content }).then(r => r.data),
+  sendMessage: (convId: string, content: string, type?: string, metadata?: any) => 
+    apiClient.post(`/messages/conversations/${convId}/messages`, { content, type, metadata }).then(r => r.data),
+  handleAction: (convId: string, action: string, data?: any) => 
+    apiClient.post(`/messages/conversations/${convId}/action`, { action, data }).then(r => r.data),
 };
 
 export const ticketsApi = {
@@ -158,11 +164,42 @@ export const logisticsApi = {
   submitQuote: (shipmentId: string, data: any) => apiClient.post(`/logistics/shipments/${shipmentId}/quote`, data).then(r => r.data),
   updateTracking: (shipmentId: string, data: any) => apiClient.post(`/logistics/shipments/${shipmentId}/tracking`, data).then(r => r.data),
   getTracking: (shipmentId: string) => apiClient.get(`/logistics/shipments/${shipmentId}/tracking`).then(r => r.data),
+  getServiceAreas: () => apiClient.get('/logistics/service-areas').then(r => r.data),
+  getVehicleTypes: () => apiClient.get('/logistics/vehicle-types').then(r => r.data),
+  getVehicleCapacities: () => apiClient.get('/logistics/vehicle-capacities').then(r => r.data),
   register: (data: any) => apiClient.post('/logistics/register', data).then(r => r.data),
   updateProfile: (data: any) => apiClient.patch('/logistics/profile', data).then(r => r.data),
+  getOnboardingProgress: () => apiClient.get('/logistics/onboarding/progress').then(r => r.data),
+  updateOnboardingStep: (step: number, data: any) => apiClient.patch(`/logistics/onboarding/step-${step}`, data).then(r => r.data),
+  submitOnboarding: () => apiClient.post('/logistics/onboarding/submit').then(r => r.data),
 };
+
 
 export const adminApi = {
   getLogistics: () => apiClient.get('/logistics-admin').then(r => r.data),
-  approveLogistics: (id: string, approved: boolean) => apiClient.patch(`/logistics-admin/${id}/status`, { approved }).then(r => r.data),
+  approveLogistics: (id: string, approved: boolean, reason?: string) => 
+    apiClient.patch(`/logistics-admin/${id}/status`, { approved, reason }).then(r => r.data),
+};
+
+export const systemApi = {
+  getHealth: () => apiClient.get('/system/health').then(r => r.data),
+};
+
+export const analyticsApi = {
+  getCategoryPerformance: (filter: string = '30d') => apiClient.get(`/admin/analytics/category-performance?filter=${filter}`).then(r => r.data),
+  getPlatformStats: (filter: string = '30d') => apiClient.get(`/admin/analytics/platform-stats?filter=${filter}`).then(r => r.data),
+};
+
+export const salesAssignmentApi = {
+  create: (data: any) => apiClient.post('/admin/sales-assignments', data).then(r => r.data),
+  findAll: () => apiClient.get('/admin/sales-assignments').then(r => r.data),
+  updateStatus: (id: string, status: string) => apiClient.patch(`/admin/sales-assignments/${id}/status`, { status }).then(r => r.data),
+  delete: (id: string) => apiClient.delete(`/admin/sales-assignments/${id}`).then(r => r.data),
+};
+
+export const searchApi = {
+  search: (q: string, location?: string) =>
+    apiClient.get('/search', { params: { q, location } }).then(r => r.data),
+  getSuggestions: (q: string) =>
+    apiClient.get('/search/suggestions', { params: { q } }).then(r => r.data),
 };

@@ -36,24 +36,24 @@ export default function ManufacturerLeadsPage() {
 
         <div className="grid grid-cols-1 gap-4">
           {isLoading ? Array(5).fill(0).map((_, i) => (
-            <div key={i} className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm animate-pulse">
+            <div key={i} className="bg-white p-5 rounded-none border border-gray-100 shadow-sm animate-pulse">
               <div className="h-4 bg-gray-100 rounded w-1/4 mb-3" />
               <div className="h-6 bg-gray-100 rounded w-3/4 mb-2" />
               <div className="h-4 bg-gray-100 rounded w-1/2" />
             </div>
           )) : leads.length === 0 ? (
-            <div className="bg-white rounded-2xl p-20 text-center border border-dashed border-gray-300">
+            <div className="bg-white rounded-none p-20 text-center border border-dashed border-gray-300">
                <Package className="w-12 h-12 mx-auto mb-4 opacity-20" />
                <p className="text-gray-500 font-medium">No enquiries matched your categories yet.</p>
                <p className="text-xs text-gray-400 mt-1">We'll notify you as soon as a buyer posts a matching requirement.</p>
             </div>
           ) : leads.map((lead: any) => (
-            <div key={lead.id} className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:border-orange-200 transition-all group">
+            <div key={lead.id} className="bg-white p-6 rounded-none border border-gray-100 shadow-sm hover:border-orange-200 transition-all group">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-3">
                     <span className="tag">{lead.category?.name}</span>
-                    <span className="text-[10px] font-bold text-gray-400 font-mono tracking-tighter" style={{ background: '#F8F9FC', padding: '2px 6px', borderRadius: '4px' }}>
+                    <span className="text-[10px] font-bold text-gray-400 font-mono tracking-tighter" style={{ background: '#F8F9FC', padding: '2px 6px', borderRadius: 0 }}>
                       {lead.enquiryNumber}
                     </span>
                   </div>
@@ -62,7 +62,7 @@ export default function ManufacturerLeadsPage() {
                   </h2>
                   <div className="grid grid-cols-3 gap-6 mb-6">
                     <div className="flex items-center gap-2">
-                       <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+                       <div className="w-8 h-8 rounded-none bg-blue-50 flex items-center justify-center text-blue-600">
                          <Package className="w-4 h-4" />
                        </div>
                        <div>
@@ -71,7 +71,7 @@ export default function ManufacturerLeadsPage() {
                        </div>
                     </div>
                     <div className="flex items-center gap-2">
-                       <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-orange-600">
+                       <div className="w-8 h-8 rounded-none bg-orange-50 flex items-center justify-center text-orange-600">
                          <MapPin className="w-4 h-4" />
                        </div>
                        <div>
@@ -80,7 +80,7 @@ export default function ManufacturerLeadsPage() {
                        </div>
                     </div>
                     <div className="flex items-center gap-2">
-                       <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
+                       <div className="w-8 h-8 rounded-none bg-green-50 flex items-center justify-center text-green-600">
                          <Clock className="w-4 h-4" />
                        </div>
                        <div>

@@ -25,14 +25,14 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
     catch { toast('Failed to send reply', 'error'); }
   };
 
-  if (isLoading) return <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-40" /></div>;
+  if (isLoading) return <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-40" /></div>;
 
   return (
     <div className="space-y-4">
       <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-orange-500" style={{ color: '#9AA3B5' }}>
         <ArrowLeft className="w-4 h-4" />Back to Tickets
       </button>
-      <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+      <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
         <div className="flex items-start justify-between mb-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -43,7 +43,7 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
             <p className="text-sm mt-1" style={{ color: '#9AA3B5' }}>Category: {ticket?.category} · Priority: {ticket?.priority}</p>
           </div>
         </div>
-        <div className="p-4 rounded-xl mb-4" style={{ background: '#F8F9FC', border: '1px solid #EEF1F6' }}>
+        <div className="p-4 rounded-none mb-4" style={{ background: '#F8F9FC', border: '1px solid #EEF1F6' }}>
           <p className="text-sm leading-relaxed" style={{ color: '#5A6680' }}>{ticket?.description}</p>
         </div>
 
@@ -55,7 +55,7 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 <p className="text-xs font-semibold mb-1" style={{ color: '#9AA3B5' }}>
                   {r.isAdmin ? '🛡️ GullyHub Support' : '👤 You'} · {safeFormat(r.createdAt, 'MMM d, h:mm a')}
                 </p>
-                <div className="px-4 py-3 rounded-2xl text-sm leading-relaxed"
+                <div className="px-4 py-3 rounded-none text-sm leading-relaxed"
                   style={{ background: r.isAdmin ? '#EFF6FF' : '#0B1D3A', color: r.isAdmin ? '#0B1D3A' : '#fff' }}>
                   {r.message}
                 </div>
@@ -104,7 +104,7 @@ export default function BuyerTicketsPage() {
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold" style={{ color: '#0B1D3A' }}>Support Tickets</h1>
+            <h1 className="text-2xl font-bold" style={{ color: '#0B1D3A' }}>Raise Ticket</h1>
             <p className="text-sm mt-1" style={{ color: '#9AA3B5' }}>Get help from our support team</p>
           </div>
           <button onClick={() => setShowForm(v => !v)} className="btn btn-primary">
@@ -114,8 +114,8 @@ export default function BuyerTicketsPage() {
 
         {/* New ticket form */}
         {showForm && (
-          <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #FECD6A', boxShadow: '0 4px 16px rgba(245,166,35,.15)' }}>
-            <h2 className="font-bold mb-4" style={{ color: '#0B1D3A' }}>Create New Support Ticket</h2>
+          <div className="bg-white rounded-none p-6" style={{ border: '1px solid #FECD6A', boxShadow: '0 4px 16px rgba(245,166,35,.15)' }}>
+            <h2 className="font-bold mb-4" style={{ color: '#0B1D3A' }}>Raise New Ticket</h2>
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2"><label className="lbl lbl-req">Subject</label><input value={form.subject} onChange={e => setForm(f => ({ ...f, subject: e.target.value }))} className="inp" required placeholder="Brief description of your issue" /></div>
@@ -144,19 +144,19 @@ export default function BuyerTicketsPage() {
 
         {/* Ticket list */}
         {isLoading ? (
-          <div className="space-y-3">{Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-xl p-4" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-12" /></div>)}</div>
+          <div className="space-y-3">{Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-none p-4" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-12" /></div>)}</div>
         ) : (tickets as any[]).length === 0 ? (
-          <div className="bg-white rounded-2xl p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
+          <div className="bg-white rounded-none p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
             <MessageSquare className="w-12 h-12 mx-auto mb-3 opacity-20" style={{ color: '#9AA3B5' }} />
             <p className="font-bold text-lg mb-2" style={{ color: '#0B1D3A' }}>No tickets yet</p>
-            <p className="text-sm mb-5" style={{ color: '#9AA3B5' }}>Need help? Create a support ticket and we'll respond within 24 hours</p>
+            <p className="text-sm mb-5" style={{ color: '#9AA3B5' }}>Need help? Raise a ticket and we'll respond within 24 hours</p>
             <button onClick={() => setShowForm(true)} className="btn btn-primary">Raise Your First Ticket</button>
           </div>
         ) : (
           <div className="space-y-3">
             {(tickets as any[]).map((t: any) => (
               <div key={t.id} onClick={() => setSelectedId(t.id)}
-                className="bg-white rounded-xl p-4 cursor-pointer hover:shadow-md transition-all hover:-translate-y-0.5"
+                className="bg-white rounded-none p-4 cursor-pointer hover:shadow-md transition-all hover:-translate-y-0.5"
                 style={{ border: '1px solid #EEF1F6' }}>
                 <div className="flex items-start justify-between gap-4">
                   <div>

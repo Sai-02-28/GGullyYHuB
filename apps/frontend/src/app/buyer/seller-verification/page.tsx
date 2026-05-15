@@ -21,7 +21,7 @@ export default function SellerVerificationPage() {
         </div>
 
         {/* Search */}
-        <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
           <h2 className="font-bold mb-4" style={{ color: '#0B1D3A' }}>Search & Verify Supplier</h2>
           <form onSubmit={handleSearch} className="flex gap-3">
             <div className="relative flex-1">
@@ -39,9 +39,9 @@ export default function SellerVerificationPage() {
         {/* Results */}
         {searched && (
           isLoading ? (
-            <div className="space-y-3">{Array(2).fill(0).map((_,i) => <div key={i} className="bg-white rounded-xl p-5" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-24" /></div>)}</div>
+            <div className="space-y-3">{Array(2).fill(0).map((_,i) => <div key={i} className="bg-white rounded-none p-5" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-24" /></div>)}</div>
           ) : results.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center" style={{ border: '1px solid #EEF1F6' }}>
+            <div className="bg-white rounded-none p-12 text-center" style={{ border: '1px solid #EEF1F6' }}>
               <XCircle className="w-12 h-12 mx-auto mb-3" style={{ color: '#DC2626', opacity: .4 }} />
               <p className="font-bold text-lg mb-2" style={{ color: '#0B1D3A' }}>No Verified Supplier Found</p>
               <p className="text-sm" style={{ color: '#9AA3B5' }}>This supplier is not on GullyHub or hasn't been verified. Exercise caution.</p>
@@ -49,10 +49,10 @@ export default function SellerVerificationPage() {
           ) : (
             <div className="space-y-3">
               {results.map((m: any) => (
-                <div key={m.id} className="bg-white rounded-2xl p-5" style={{ border: '2px solid #86EFAC' }}>
+                <div key={m.id} className="bg-white rounded-none p-5" style={{ border: '2px solid #86EFAC' }}>
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-start gap-3">
-                      <div className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-lg" style={{ background: '#0B1D3A', color: '#F5A623' }}>
+                      <div className="w-12 h-12 rounded-none flex items-center justify-center font-black text-lg" style={{ background: '#0B1D3A', color: '#F5A623' }}>
                         {m.companyName?.charAt(0)}
                       </div>
                       <div>
@@ -61,10 +61,10 @@ export default function SellerVerificationPage() {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
-                      <div className="flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-bold" style={{ background: '#EDFAF4', color: '#16A34A', border: '1px solid #86EFAC' }}>
+                      <div className="flex items-center gap-1 px-3 py-1.5 rounded-none text-sm font-bold" style={{ background: '#EDFAF4', color: '#16A34A', border: '1px solid #86EFAC' }}>
                         <CheckCircle2 className="w-4 h-4" />GullyHub Verified
                       </div>
-                      <div className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold" style={{ background: '#FFF4DC', color: '#D48A0F', border: '1px solid #FECD6A' }}>
+                      <div className="flex items-center gap-1 px-3 py-1.5 rounded-none text-xs font-bold" style={{ background: '#FFF4DC', color: '#D48A0F', border: '1px solid #FECD6A' }}>
                         <Shield className="w-3 h-3" />GST Registered
                       </div>
                     </div>
@@ -79,7 +79,7 @@ export default function SellerVerificationPage() {
                       { label: 'Employees', value: m.employeeCount || 'N/A' },
                       { label: 'Rating', value: <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-current" style={{ color: '#F5A623' }} />{m.rating?.toFixed(1) || '4.8'}/5.0</span> },
                     ].map((f: any) => (
-                      <div key={f.label} className="p-3 rounded-xl" style={{ background: '#F8F9FC' }}>
+                      <div key={f.label} className="p-3 rounded-none" style={{ background: '#F8F9FC' }}>
                         <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: '#9AA3B5' }}>{f.label}</p>
                         <p className="text-sm font-bold" style={{ color: '#0B1D3A' }}>{f.value}</p>
                       </div>
@@ -89,7 +89,7 @@ export default function SellerVerificationPage() {
                   {m.certifications?.length > 0 && (
                     <div className="mt-4 flex flex-wrap gap-2">
                       {m.certifications.map((cert: string) => (
-                        <span key={cert} className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold" style={{ background: '#F5F3FF', color: '#7C3AED', border: '1px solid #DDD6FE' }}>
+                        <span key={cert} className="flex items-center gap-1 px-3 py-1 rounded-none text-xs font-semibold" style={{ background: '#F5F3FF', color: '#7C3AED', border: '1px solid #DDD6FE' }}>
                           <Award className="w-3 h-3" />{cert}
                         </span>
                       ))}
@@ -102,7 +102,7 @@ export default function SellerVerificationPage() {
         )}
 
         {/* Trust tips */}
-        <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
           <h2 className="font-bold mb-4" style={{ color: '#0B1D3A' }}>Supplier Safety Tips</h2>
           <div className="grid grid-cols-2 gap-3">
             {[
@@ -111,7 +111,7 @@ export default function SellerVerificationPage() {
               { icon: '📄', title: 'Get written contracts', desc: 'Ensure all specs and delivery terms are documented.' },
               { icon: '⭐', title: 'Check reviews', desc: 'Look at supplier ratings and order history on GullyHub.' },
             ].map(tip => (
-              <div key={tip.title} className="flex items-start gap-3 p-4 rounded-xl" style={{ background: '#F8F9FC' }}>
+              <div key={tip.title} className="flex items-start gap-3 p-4 rounded-none" style={{ background: '#F8F9FC' }}>
                 <span className="text-xl flex-shrink-0">{tip.icon}</span>
                 <div>
                   <p className="font-bold text-sm" style={{ color: '#0B1D3A' }}>{tip.title}</p>

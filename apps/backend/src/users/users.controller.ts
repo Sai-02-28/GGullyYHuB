@@ -37,16 +37,14 @@ export class UsersController {
   @Patch(':id/status')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
-  async toggleStatus(@Param('id') id: string, @Body() body: { isActive: boolean }) {
-    const updated = await this.usersService.update(id, { isActive: body.isActive });
-    return { success: true, data: updated };
+  toggleStatus(@Param('id') id: string, @Body() body: { isActive: boolean }) {
+    return this.usersService.update(id, { isActive: body.isActive });
   }
 
   @Patch(':id/role')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
-  async updateRole(@Param('id') id: string, @Body() body: { role: Role }) {
-    const updated = await this.usersService.update(id, { role: body.role });
-    return { success: true, data: updated };
+  updateRole(@Param('id') id: string, @Body() body: { role: Role }) {
+    return this.usersService.update(id, { role: body.role });
   }
 }

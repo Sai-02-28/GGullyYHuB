@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 export default function PrivacyPage() {
   return (
@@ -12,7 +13,7 @@ export default function PrivacyPage() {
           { title:'Your Rights', content:'You have the right to access, update, or delete your personal information. You may also opt out of marketing communications at any time. Contact us at hello@gullysales.com to exercise these rights.' },
           { title:'Contact Us', content:'For privacy-related questions, please contact our Privacy Team at hello@gullysales.com or call +91-8095858589.' },
         ].map(s => (
-          <div key={s.title} className="bg-white rounded-xl p-6" style={{ border:'1px solid #EEF1F6' }}>
+          <div key={s.title} className="bg-white rounded-none p-6" style={{ border:'1px solid #EEF1F6' }}>
             <h2 className="font-bold text-lg mb-3" style={{ color:'#0B1D3A' }}>{s.title}</h2>
             <p className="text-sm leading-relaxed" style={{ color:'#5A6680' }}>{s.content}</p>
           </div>

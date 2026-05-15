@@ -9,7 +9,7 @@ function SectionCard({ icon: Icon, iconColor, title, subtitle, children }: any) 
   return (
     <div className="admin-card space-y-5">
       <div className="flex items-center gap-3 pb-4" style={{ borderBottom: '1px solid #EEF1F6' }}>
-        <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+        <div className="w-9 h-9 rounded-none flex items-center justify-center flex-shrink-0"
           style={{ background: `${iconColor}15`, border: `1px solid ${iconColor}25` }}>
           <Icon className="w-4 h-4" style={{ color: iconColor }} />
         </div>
@@ -87,7 +87,7 @@ export default function SettingsPage() {
             </div>
             <button onClick={saveProfile} disabled={updProfile.isPending} className="btn btn-primary">
               {updProfile.isPending
-                ? <><div className="w-4 h-4 rounded-full animate-spin" style={{ border: '2px solid rgba(11,29,58,.3)', borderTopColor: '#0B1D3A' }} />Saving...</>
+                ? <><div className="w-4 h-4 rounded-none animate-spin" style={{ border: '2px solid rgba(11,29,58,.3)', borderTopColor: '#0B1D3A' }} />Saving...</>
                 : <><Save className="w-4 h-4" />Save Changes</>}
             </button>
           </SectionCard>
@@ -145,7 +145,7 @@ export default function SettingsPage() {
             <h3 className="font-bold text-sm mb-3" style={{ color: '#0B1D3A' }}>Quick Settings</h3>
             {['Email Templates','Platform Configuration','Data Export','Access Control'].map(item => (
               <button key={item} onClick={() => toast(`${item} — Coming soon`, 'info')}
-                className="w-full text-left px-4 py-2.5 text-sm rounded-lg transition-all hover:bg-orange-50 font-medium"
+                className="w-full text-left px-4 py-2.5 text-sm rounded-none transition-all hover:bg-orange-50 font-medium"
                 style={{ border: '1px solid #EEF1F6', color: '#5A6680' }}>
                 {item}
               </button>
@@ -166,7 +166,7 @@ export default function SettingsPage() {
               <div key={label} className="flex items-center justify-between pb-2" style={{ borderBottom: '1px solid #EEF1F6' }}>
                 <span className="text-xs font-medium" style={{ color: '#9AA3B5' }}>{label}</span>
                 <span className="text-xs font-bold flex items-center gap-1" style={{ color: green?'#16A34A':'#0B1D3A' }}>
-                  {green && <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />}{value}
+                  {green && <span className="w-2 h-2 rounded-none bg-green-500 animate-pulse" />}{value}
                 </span>
               </div>
             ))}

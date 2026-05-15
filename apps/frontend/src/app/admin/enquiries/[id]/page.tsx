@@ -6,8 +6,9 @@ import { useEnquiry, useUpdateEnquiryStatus } from '@/hooks/useApi';
 import { useToast } from '@/components/ui/Toast';
 import { format } from 'date-fns';
 
-const safeFormat = (d: any, fmt: string) => { try { return d ? format(new Date(d), fmt) : '—'; } catch { return '—'; } };
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
+const safeFormat = (d: any, fmt: string) => { try { return d ? format(new Date(d), fmt) : '—'; } catch { return '—'; } };
 
 const BDG: Record<string,string> = { NEW:'badge-new',MATCHED:'badge-matched',IN_PROGRESS:'badge-inprogress',CLOSED:'badge-closed' };
 const LBLS: Record<string,string> = { NEW:'New',MATCHED:'Matched',IN_PROGRESS:'In Progress',CLOSED:'Closed' };
@@ -45,11 +46,13 @@ export default function EnquiryDetailPage() {
 
   return (
     <div className="space-y-5">
+      <Breadcrumbs items={[
+        { label: 'Enquiries', href: '/admin/enquiries' },
+        { label: enq.requirement || 'Enquiry Details', href: `/admin/enquiries/${id}` }
+      ]} customRoot={{ label: 'Admin', href: '/admin/dashboard' }} />
+
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Link href="/admin/enquiries" className="inline-flex items-center gap-1.5 text-sm mb-3 font-medium transition-colors hover:text-orange-500" style={{ color: '#9AA3B5' }}>
-            <ArrowLeft className="w-4 h-4" />Back to Enquiries
-          </Link>
           <h1 className="text-2xl font-bold" style={{ color: '#0B1D3A' }}>{enq.requirement}</h1>
           <p className="text-sm mt-0.5" style={{ color: '#9AA3B5' }}>ID: {enq.enquiryNumber} · {safeFormat(enq.createdAt, 'MMMM d, yyyy')}</p>
         </div>
@@ -76,10 +79,19 @@ export default function EnquiryDetailPage() {
             <div className="grid grid-cols-2 gap-4">
               <Field label="Requirement" value={enq.requirement} />
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#9AA3B5' }}>Category</p>
-                <div className="flex flex-wrap gap-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#9AA3B5' }}>Category & Technical Capabilities</p>
+                <div className="flex flex-wrap gap-1.5 mb-3">
                   {enq.category && <><span className="tag">{enq.category.industry?.name}</span><span className="tag">{enq.category.name}</span></>}
                 </div>
+                {enq.capabilities?.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {enq.capabilities.map((ec: any) => (
+                      <span key={ec.capabilityId} className="tag" style={{ background: '#FFF4DC', color: '#D48A0F', borderColor: '#FDE68A' }}>
+                        ⚙️ {ec.capability?.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <Field label="Quantity" value={enq.quantity} />
               <Field label="Budget Range" value={enq.budgetMin && enq.budgetMax ? `₹${enq.budgetMin.toLocaleString('en-IN')} – ₹${enq.budgetMax.toLocaleString('en-IN')}` : undefined} />
@@ -107,6 +119,49 @@ export default function EnquiryDetailPage() {
               <div className="flex items-start gap-2"><Phone className="w-4 h-4 mt-0.5" style={{ color: '#9AA3B5' }} /><Field label="Phone" value={enq.buyer?.phone??enq.phone} /></div>
             </div>
           </div>
+
+          {/* Quotes */}
+          <div className="admin-card space-y-4">
+            <div className="flex items-center justify-between pb-3" style={{ borderBottom: '1px solid #EEF1F6' }}>
+              <div className="flex items-center gap-2">
+                <DollarSign className="w-4 h-4" style={{ color: '#F5A623' }} />
+                <h2 className="font-bold text-sm" style={{ color: '#0B1D3A' }}>Submitted Quotes</h2>
+              </div>
+              <Link href="/admin/quotes" className="btn btn-sm btn-ghost">Manage All Quotes</Link>
+            </div>
+            {enq.quotes?.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>Manufacturer</th>
+                      <th>Amount</th>
+                      <th>Delivery</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {enq.quotes.map((q: any) => (
+                      <tr key={q.id}>
+                        <td className="font-bold">{q.manufacturer?.companyName}</td>
+                        <td className="font-bold text-orange-600">₹{q.amount.toLocaleString('en-IN')}</td>
+                        <td>{q.deliveryDays} days</td>
+                        <td><span className={`badge ${q.status === 'ACCEPTED' ? 'badge-approved' : 'badge-pending'}`}>{q.status}</span></td>
+                        <td>
+                          <Link href={`/admin/quotes`} className="btn btn-sm btn-outline-navy">View</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="text-center py-8" style={{ color: '#9AA3B5' }}>
+                <p className="text-sm">No quotes submitted yet.</p>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -133,20 +188,41 @@ export default function EnquiryDetailPage() {
             <p className="text-xs" style={{ color: '#9AA3B5' }}>Sent to {matched.length} manufacturer{matched.length!==1?'s':''}</p>
             {matched.length === 0
               ? <p className="text-sm" style={{ color: '#9AA3B5' }}>No manufacturers matched yet</p>
-              : matched.map((em:any) => (
-                <Link key={em.manufacturer?.id} href={`/admin/manufacturers/${em.manufacturer?.id}`}>
-                  <div className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-orange-50 transition-all cursor-pointer"
-                    style={{ border: '1px solid #EEF1F6' }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: '#FFF4DC' }}>
-                      <Building2 className="w-4 h-4" style={{ color: '#D48A0F' }} />
+              : matched.map((em: any) => {
+                const requestedCapIds = enq.capabilities?.map((ec: any) => ec.capabilityId) || [];
+                const mfgCapIds = em.manufacturer?.capabilities?.map((c: any) => c.capabilityId) || [];
+                const matchingCaps = em.manufacturer?.capabilities?.filter((c: any) => requestedCapIds.includes(c.capabilityId)) || [];
+
+                return (
+                  <Link key={em.manufacturer?.id} href={`/admin/manufacturers/${em.manufacturer?.id}`}>
+                    <div className="p-3 rounded-none hover:bg-orange-50 transition-all cursor-pointer mb-2"
+                      style={{ border: '1px solid #EEF1F6' }}>
+                      <div className="flex items-center gap-2.5 mb-2">
+                        <div className="w-8 h-8 rounded-none flex items-center justify-center flex-shrink-0" style={{ background: '#FFF4DC' }}>
+                          <Building2 className="w-4 h-4" style={{ color: '#D48A0F' }} />
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <p className="text-sm font-bold" style={{ color: '#0B1D3A' }}>{em.manufacturer?.companyName}</p>
+                          <p className="text-xs" style={{ color: '#9AA3B5' }}>{em.manufacturer?.location}</p>
+                        </div>
+                      </div>
+                      
+                      {matchingCaps.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {matchingCaps.map((mc: any) => (
+                            <span key={mc.capabilityId} style={{ fontSize: 9, fontWeight: 800, background: '#ECFDF5', color: '#059669', padding: '1px 6px', border: '1px solid #10B981', borderRadius: 0, textTransform: 'uppercase' }}>
+                              ✓ {mc.capability?.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {matchingCaps.length === 0 && requestedCapIds.length > 0 && (
+                        <p style={{ fontSize: 9, color: '#9AA3B5', fontStyle: 'italic', marginTop: 4 }}>Matched by Category</p>
+                      )}
                     </div>
-                    <div>
-                      <p className="text-sm font-bold" style={{ color: '#0B1D3A' }}>{em.manufacturer?.companyName}</p>
-                      <p className="text-xs" style={{ color: '#9AA3B5' }}>{em.manufacturer?.location}</p>
-                    </div>
-                  </div>
-                </Link>
-              ))
+                  </Link>
+                );
+              })
             }
           </div>
 
@@ -158,7 +234,7 @@ export default function EnquiryDetailPage() {
               <div className="space-y-5 pl-6">
                 {timeline.map((item, i) => (
                   <div key={i} className="relative">
-                    <div className="absolute -left-6 w-3 h-3 rounded-full mt-0.5" style={{ background: item.done ? '#F5A623' : '#EEF1F6', border: item.done ? '2px solid #D48A0F' : '2px solid #D8DDE8', boxShadow: item.done ? '0 0 6px rgba(245,166,35,.4)' : 'none' }} />
+                    <div className="absolute -left-6 w-3 h-3 rounded-none mt-0.5" style={{ background: item.done ? '#F5A623' : '#EEF1F6', border: item.done ? '2px solid #D48A0F' : '2px solid #D8DDE8', boxShadow: item.done ? '0 0 6px rgba(245,166,35,.4)' : 'none' }} />
                     <p className={`text-sm font-bold ${item.done ? '' : 'opacity-40'}`} style={{ color: '#0B1D3A' }}>{item.label}</p>
                     <p className="text-xs mt-0.5" style={{ color: '#9AA3B5' }}>{item.note}</p>
                     {item.date && <p className="text-xs mt-0.5" style={{ color: '#D8DDE8' }}>{safeFormat(item.date, 'MMM d, h:mm a')}</p>}

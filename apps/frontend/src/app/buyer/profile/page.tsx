@@ -65,7 +65,7 @@ export default function BuyerProfilePage() {
     catch { toast('Failed to save settings', 'error'); }
   };
 
-  if (isLoading) return <BuyerLayout><div className="space-y-4">{Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-40" /></div>)}</div></BuyerLayout>;
+  if (isLoading) return <BuyerLayout><div className="space-y-4">{Array(3).fill(0).map((_,i) => <div key={i} className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-40" /></div>)}</div></BuyerLayout>;
 
   return (
     <BuyerLayout>
@@ -76,7 +76,7 @@ export default function BuyerProfilePage() {
         </div>
 
         {/* Profile Strength */}
-        <div className="bg-white rounded-2xl p-5" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-5" style={{ border: '1px solid #EEF1F6' }}>
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="font-bold text-sm" style={{ color: '#0B1D3A' }}>Profile Strength</p>
@@ -86,15 +86,15 @@ export default function BuyerProfilePage() {
               {strength}%
             </div>
           </div>
-          <div className="w-full h-3 rounded-full" style={{ background: '#EEF1F6' }}>
-            <div className="h-3 rounded-full transition-all duration-500"
+          <div className="w-full h-3 rounded-none" style={{ background: '#EEF1F6' }}>
+            <div className="h-3 rounded-none transition-all duration-500"
               style={{ width: `${strength}%`, background: strength > 60 ? '#16A34A' : strength > 30 ? '#F5A623' : '#DC2626' }} />
           </div>
           {strength < 100 && <p className="text-xs mt-2" style={{ color: '#9AA3B5' }}>Fill {11 - fieldsFilled} more fields to complete your profile</p>}
         </div>
 
         {/* Primary Details */}
-        <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
           <div className="flex items-center gap-2 pb-4 mb-5" style={{ borderBottom: '1px solid #EEF1F6' }}>
             <User className="w-4 h-4" style={{ color: '#F5A623' }} />
             <h2 className="font-bold" style={{ color: '#0B1D3A' }}>Primary Details</h2>
@@ -108,7 +108,7 @@ export default function BuyerProfilePage() {
         </div>
 
         {/* Address */}
-        <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
           <div className="flex items-center gap-2 pb-4 mb-5" style={{ borderBottom: '1px solid #EEF1F6' }}>
             <MapPin className="w-4 h-4" style={{ color: '#F5A623' }} />
             <h2 className="font-bold" style={{ color: '#0B1D3A' }}>Address</h2>
@@ -124,7 +124,7 @@ export default function BuyerProfilePage() {
         </div>
 
         {/* Business Details */}
-        <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
           <div className="flex items-center gap-2 pb-4 mb-5" style={{ borderBottom: '1px solid #EEF1F6' }}>
             <Building2 className="w-4 h-4" style={{ color: '#F5A623' }} />
             <h2 className="font-bold" style={{ color: '#0B1D3A' }}>Business Details</h2>
@@ -151,7 +151,7 @@ export default function BuyerProfilePage() {
         </div>
 
         {/* Notification Settings */}
-        <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-6" style={{ border: '1px solid #EEF1F6' }}>
           <div className="flex items-center gap-2 pb-4 mb-5" style={{ borderBottom: '1px solid #EEF1F6' }}>
             <Bell className="w-4 h-4" style={{ color: '#F5A623' }} />
             <h2 className="font-bold" style={{ color: '#0B1D3A' }}>Notification Settings</h2>

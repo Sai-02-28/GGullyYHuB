@@ -27,9 +27,9 @@ export default function BuyerEnquiriesPage() {
         </div>
 
         {isLoading ? (
-          <div className="space-y-3">{Array(4).fill(0).map((_,i) => <div key={i} className="bg-white rounded-xl p-5" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-5 w-2/3 mb-3" /><div className="shim h-4 w-1/3" /></div>)}</div>
+          <div className="space-y-3">{Array(4).fill(0).map((_,i) => <div key={i} className="bg-white rounded-none p-5" style={{ border: '1px solid #EEF1F6' }}><div className="shim h-5 w-2/3 mb-3" /><div className="shim h-4 w-1/3" /></div>)}</div>
         ) : enqs.length === 0 ? (
-          <div className="bg-white rounded-2xl p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
+          <div className="bg-white rounded-none p-16 text-center" style={{ border: '1px solid #EEF1F6' }}>
             <Package className="w-12 h-12 mx-auto mb-3 opacity-20" style={{ color: '#9AA3B5' }} />
             <p className="font-bold text-lg mb-2" style={{ color: '#0B1D3A' }}>No enquiries yet</p>
             <p className="text-sm mb-5" style={{ color: '#9AA3B5' }}>Post your first manufacturing requirement to get quotes</p>
@@ -38,7 +38,7 @@ export default function BuyerEnquiriesPage() {
         ) : (
           <div className="space-y-3">
             {enqs.map((e: any) => (
-              <div key={e.id} className="bg-white rounded-2xl p-5" style={{ border: '1px solid #EEF1F6', boxShadow: '0 1px 4px rgba(11,29,58,.04)' }}>
+              <div key={e.id} className="bg-white rounded-none p-5" style={{ border: '1px solid #EEF1F6', boxShadow: '0 1px 4px rgba(11,29,58,.04)' }}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -76,7 +76,7 @@ export default function BuyerEnquiriesPage() {
                       return (
                         <div key={s} className="flex items-center gap-2 flex-1">
                           <div className="flex flex-col items-center">
-                            <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-black transition-all"
+                            <div className="w-5 h-5 rounded-none flex items-center justify-center text-xs font-black transition-all"
                               style={{ background: done ? '#F5A623' : '#EEF1F6', color: done ? '#0B1D3A' : '#9AA3B5' }}>
                               {done ? '✓' : i + 1}
                             </div>

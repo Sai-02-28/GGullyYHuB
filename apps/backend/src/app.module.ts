@@ -18,6 +18,9 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { BuyerProfileModule } from './buyer-profile/buyer-profile.module';
 import { SupplierPortalModule } from './supplier-portal/supplier-portal.module';
 import { LogisticsPortalModule } from './logistics-portal/logistics-portal.module';
+import { SystemModule } from './system/system.module';
+import { SearchModule } from './search/search.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -40,6 +43,9 @@ import { LogisticsPortalModule } from './logistics-portal/logistics-portal.modul
     BuyerProfileModule,
     SupplierPortalModule,
     LogisticsPortalModule,
+    SystemModule,
+    SearchModule,
+    AnalyticsModule,
   ],
 })
 export class AppModule {}

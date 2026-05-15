@@ -20,9 +20,10 @@ interface Props {
   value: string;
   onChange: (city: string) => void;
   className?: string;
+  variant?: 'default' | 'ghost';
 }
 
-export function LocationSearch({ value, onChange, className = '' }: Props) {
+export function LocationSearch({ value, onChange, className = '', variant = 'default' }: Props) {
   const [query, setQuery] = useState(value || '');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
@@ -43,10 +44,26 @@ export function LocationSearch({ value, onChange, className = '' }: Props) {
         .filter(c => c.toLowerCase().startsWith(q2))
         .concat(INDIAN_CITIES.filter(c => c.toLowerCase().includes(q2) && !c.toLowerCase().startsWith(q2)))
         .slice(0, 7);
-      setSuggestions(matches);
-      setOpen(matches.length > 0);
+      
+      // Don't show suggestion if it's exactly what's already in the box
+      const filtered = matches.filter(m => m.toLowerCase() !== q2);
+      
+      setSuggestions(filtered);
+      // Only auto-open if the user is actively typing and we have a partial match
+      // If the query exactly matches a city (filtered is empty), we don't open.
+      setOpen(filtered.length > 0 && focused && q.length > 0);
     }, 150);
-  }, []);
+  }, [focused]);
+
+  // Sync query with external value (hydration)
+  useEffect(() => {
+    if (value !== query) {
+      justSelectedRef.current = true;
+      setQuery(value || '');
+      setOpen(false);
+      setSuggestions([]);
+    }
+  }, [value]);
 
   useEffect(() => {
     if (justSelectedRef.current) {
@@ -55,6 +72,7 @@ export function LocationSearch({ value, onChange, className = '' }: Props) {
     }
     filterCities(query);
   }, [query, filterCities]);
+
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -90,13 +108,14 @@ export function LocationSearch({ value, onChange, className = '' }: Props) {
   };
 
   return (
-    <div ref={wrapRef} style={{ position: 'relative' }} className={className}>
+    <div ref={wrapRef} style={{ position: 'relative', height: '100%' }} className={className}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 6,
-        background: focused ? '#fff' : '#F8F9FC',
-        border: `1.5px solid ${focused ? '#F5A623' : '#EEF1F6'}`,
-        borderRadius: 8, padding: '7px 10px', transition: 'all .15s',
-        minWidth: 160,
+        background: variant === 'ghost' ? 'transparent' : (focused ? '#fff' : '#F8F9FC'),
+        border: variant === 'ghost' ? 'none' : `1.5px solid ${focused ? '#F5A623' : '#EEF1F6'}`,
+        borderRadius: 0, padding: variant === 'ghost' ? '0 10px' : '7px 10px', transition: 'all .15s',
+        minWidth: variant === 'ghost' ? 120 : 160,
+        height: '100%',
       }}>
         <MapPin size={13} color="#F5A623" style={{ flexShrink: 0 }} />
         <input
@@ -121,7 +140,7 @@ export function LocationSearch({ value, onChange, className = '' }: Props) {
       {open && suggestions.length > 0 && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0,
-          background: '#fff', borderRadius: 10, border: '1px solid #EEF1F6',
+          background: '#fff', borderRadius: 0, border: '1px solid #EEF1F6',
           boxShadow: '0 8px 32px rgba(11,29,58,.16)', zIndex: 1000,
           overflow: 'hidden',
         }}>

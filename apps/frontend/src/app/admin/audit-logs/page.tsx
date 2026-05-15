@@ -86,13 +86,13 @@ export default function AuditLogsPage() {
       </div>
 
       {error && (
-        <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:8, padding:'12px 16px', fontSize:13, color:'#DC2626' }}>
+        <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius: 0, padding:'12px 16px', fontSize:13, color:'#DC2626' }}>
           Failed to load audit logs. Make sure you are logged in as Admin.
         </div>
       )}
 
       {/* Table */}
-      <div className="bg-white rounded-xl overflow-hidden" style={{ border:'1px solid #EEF1F6' }}>
+      <div className="bg-white rounded-none overflow-hidden" style={{ border:'1px solid #EEF1F6' }}>
         <div className="overflow-x-auto">
           <table className="tbl">
             <thead>

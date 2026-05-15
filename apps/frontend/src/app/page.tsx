@@ -8,21 +8,32 @@ import {
   MessageSquare, Mail, Menu, ChevronDown, HelpCircle, TrendingUp,
   Users, ChevronRight, Eye, Award
 } from 'lucide-react';
+import { GlobalSearch } from '@/components/ui/GlobalSearch';
 import { useCreateDraftEnquiry, useAllCategories, useIndustries, useManufacturers, useEnquiries } from '@/hooks/useApi';
 import { useToast } from '@/components/ui/Toast';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { LocationSearch } from '@/components/ui/LocationSearch';
+import { Logo } from '@/components/ui/Logo';
 import { useAuth } from '@/store/auth';
+import { useLocation } from '@/store/location';
+import { Navbar } from '@/components/layout/Navbar';
+import { useManufacturerStatusCounts, useEnquiryStatusCounts } from '@/hooks/useApi';
+import { format, formatDistanceToNow } from 'date-fns';
+
+const safeFormat = (d: any, fmt: string) => { try { return d ? format(new Date(d), fmt) : '—'; } catch { return '—'; } };
+const relativeTime = (d: any) => { try { return d ? formatDistanceToNow(new Date(d), { addSuffix: true }) : '—'; } catch { return '—'; } };
+
 
 // ─── Scroll-reveal hook ──────────────────────────────────────────────────────
 function useScrollReveal() {
   useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); }),
-      { threshold: 0.12 }
-    );
-    document.querySelectorAll('.scroll-reveal').forEach(el => obs.observe(el));
-    return () => obs.disconnect();
+    const reveal = () => {
+      document.querySelectorAll('.scroll-reveal').forEach(el => el.classList.add('revealed'));
+    };
+    reveal();
+    const mut = new MutationObserver(reveal);
+    mut.observe(document.body, { childList: true, subtree: true });
+    return () => mut.disconnect();
   }, []);
 }
 
@@ -39,14 +50,16 @@ function WelcomePopup({ onClose, onPhoneSubmit }: { onClose: () => void; onPhone
     <div className="popup-overlay" onClick={onClose}>
       <div className="popup-card" onClick={e => e.stopPropagation()}>
         <div className="popup-head">
-          <img src="/logo.jpg" alt="GullyHub" className="w-12 h-12 rounded-2xl mx-auto mb-4" style={{ objectFit: 'contain', border: '2px solid rgba(245,166,35,.4)' }} />
+          <div className="flex justify-center mb-4">
+            <Logo size={48} light />
+          </div>
           <h2 className="text-2xl font-black text-white mb-1">Find Buyers & Suppliers</h2>
           <p className="text-sm" style={{ color: 'rgba(255,255,255,.65)' }}>Save Time, Money and Effort</p>
         </div>
         <form onSubmit={handleSubmit} className="p-7">
           <label className="lbl mb-2 block">Your Mobile Number</label>
           <div className="flex gap-2 mb-4">
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl flex-shrink-0 text-sm font-bold"
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-none flex-shrink-0 text-sm font-bold"
               style={{ background: '#F8F9FC', border: '1.5px solid #EEF1F6', color: '#0B1D3A', minWidth: '80px' }}>
               🇮🇳 +91
             </div>
@@ -74,12 +87,12 @@ function WelcomePopup({ onClose, onPhoneSubmit }: { onClose: () => void; onPhone
 function HelpDropdown({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   return (
-    <div style={{ position: 'absolute', top: 'calc(100% + 12px)', right: '-60px', background: 'white', border: '1px solid #EEF1F6', borderRadius: '16px', boxShadow: '0 20px 60px rgba(11,29,58,.18)', width: '320px', zIndex: 300, animation: 'dropIn .2s ease', overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', top: 'calc(100% + 12px)', right: '-60px', background: 'white', border: '1px solid #EEF1F6', borderRadius: 0, boxShadow: '0 20px 60px rgba(11,29,58,.18)', width: '320px', zIndex: 300, animation: 'dropIn .2s ease', overflow: 'hidden' }}>
       <div className="px-5 pb-3 pt-4" style={{ borderBottom: '1px solid #EEF1F6', background: '#F8F9FC' }}>
         <p className="text-xs font-black uppercase tracking-wider mb-3" style={{ color: '#9AA3B5' }}>Find Answers to Your Queries</p>
         <div className="flex gap-2">
-          <button onClick={() => { router.push('/rfq'); onClose(); }} className="flex-1 py-2 px-3 rounded-xl text-sm font-bold transition-all hover:opacity-90" style={{ background: '#F5A623', color: '#0B1D3A' }}>For Buying</button>
-          <button onClick={() => { router.push('/profile'); onClose(); }} className="flex-1 py-2 px-3 rounded-xl text-sm font-bold border transition-all hover:bg-gray-50" style={{ color: '#0B1D3A', borderColor: '#EEF1F6' }}>For Selling</button>
+          <button onClick={() => { router.push('/rfq'); onClose(); }} className="flex-1 py-2 px-3 rounded-none text-sm font-bold transition-all hover:opacity-90" style={{ background: '#F5A623', color: '#0B1D3A' }}>For Buying</button>
+          <button onClick={() => { router.push('/profile'); onClose(); }} className="flex-1 py-2 px-3 rounded-none text-sm font-bold border transition-all hover:bg-gray-50" style={{ color: '#0B1D3A', borderColor: '#EEF1F6' }}>For Selling</button>
         </div>
       </div>
       {[
@@ -92,7 +105,7 @@ function HelpDropdown({ onClose }: { onClose: () => void }) {
         <button key={item.label} onClick={() => { item.action(); onClose(); }}
           className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-orange-50"
           style={{ borderBottom: '1px solid #EEF1F6' }}>
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#FFF4DC' }}>
+          <div className="w-9 h-9 rounded-none flex items-center justify-center flex-shrink-0" style={{ background: '#FFF4DC' }}>
             <item.icon className="w-4 h-4" style={{ color: '#F5A623' }} />
           </div>
           <div>
@@ -104,164 +117,9 @@ function HelpDropdown({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
-
-// ─── Navbar ──────────────────────────────────────────────────────────────────
-function Navbar({ onShowPopup }: { onShowPopup: () => void }) {
-  const [showHelp, setShowHelp] = useState(false);
-  const [searchQ, setSearchQ] = useState('');
-  const [location, setLocation] = useState('Bengaluru');
-  const router = useRouter();
-  const { isAuthenticated, user } = useAuth();
-  const helpRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const h = (e: MouseEvent) => { if (helpRef.current && !helpRef.current.contains(e.target as Node)) setShowHelp(false); };
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, []);
-
-  const handleSearch = () => {
-    const q = searchQ.trim();
-    if (q) router.push(`/manufacturers?q=${encodeURIComponent(q)}&loc=${encodeURIComponent(location)}`);
-    else router.push('/manufacturers');
-  };
-
-  const portalHref = user?.role === 'ADMIN' ? '/admin/dashboard'
-    : user?.role === 'MANUFACTURER' ? '/supplier/dashboard'
-      : user?.role === 'LOGISTICS' ? '/logistics/dashboard'
-        : '/buyer';
-
-  return (
-    <div style={{ position: 'sticky', top: 0, zIndex: 100, boxShadow: '0 2px 12px rgba(11,29,58,.1)' }}>
-      {/* Top navbar */}
-      <nav style={{ background: '#fff', borderBottom: '1px solid #EEF1F6' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 32px', height: 64, display: 'flex', alignItems: 'center', gap: 16 }}>
-          {/* Logo */}
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, textDecoration: 'none' }}>
-            <img src="/logo.jpg" alt="GullyHub" style={{ width: 36, height: 36, borderRadius: 10, objectFit: 'contain' }} />
-            <div>
-              <p style={{ fontWeight: 800, fontSize: 15, color: '#0B1D3A', lineHeight: 1.1 }}>GullyHub</p>
-              <p style={{ fontSize: 10, fontWeight: 700, color: '#F5A623' }}>MANUFACTURING MARKETPLACE</p>
-            </div>
-          </Link>
-
-          {/* Location selector */}
-          <LocationSearch value={location} onChange={setLocation} />
-
-          {/* Search bar */}
-          <div style={{ flex: 1, display: 'flex', maxWidth: 500 }}>
-            <input
-              value={searchQ}
-              onChange={e => setSearchQ(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              placeholder="Search products, services..."
-              style={{ flex: 1, padding: '10px 14px', border: '1.5px solid #EEF1F6', borderRight: 'none', fontSize: 13, color: '#0B1D3A', outline: 'none', fontFamily: 'inherit', borderRadius: '8px 0 0 8px' }}
-              onFocus={e => e.target.style.borderColor = '#F5A623'}
-              onBlur={e => e.target.style.borderColor = '#EEF1F6'}
-            />
-            <button onClick={handleSearch}
-              style={{ padding: '10px 20px', background: '#F5A623', border: '1.5px solid #F5A623', borderRadius: '0 8px 8px 0', fontSize: 13, fontWeight: 700, color: '#0B1D3A', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}>
-              🔍 Search
-            </button>
-          </div>
-
-          <div style={{ flex: 1 }} />
-
-          {/* Right actions */}
-          <NotificationBell />
-          {isAuthenticated ? (
-            <Link href={portalHref}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', background: '#0B1D3A', color: '#F5A623', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-              My Portal
-            </Link>
-          ) : (
-            <>
-              <Link href="/auth/login"
-                style={{ padding: '8px 16px', background: 'transparent', border: '1.5px solid #EEF1F6', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#0B1D3A', textDecoration: 'none' }}>
-                Login / Sign Up
-              </Link>
-              <Link href="/profile"
-                style={{ padding: '8px 16px', background: '#0B1D3A', color: '#F5A623', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-                List your profile
-              </Link>
-            </>
-          )}
-        </div>
-      </nav>
-
-      {/* Second tier nav — IndiaMART-style */}
-      <nav style={{ background: '#0B1D3A', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 32px', height: 40, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          {/* Left nav links */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-            {[
-              { label: 'MANUFACTURERS', href: '/manufacturers' },
-              { label: "RFQ'S", href: '/buyer/enquiries' },
-              { label: 'HOW IT WORKS', href: '#how-it-works' },
-              { label: 'RESOURCES', href: '/resources' },
-            ].map(({ label, href }) => (
-              <Link key={label} href={href}
-                style={{ padding: '0 16px', height: 40, display: 'flex', alignItems: 'center', fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.75)', textDecoration: 'none', letterSpacing: '.04em', borderRight: '1px solid rgba(255,255,255,.06)', transition: 'all .15s' }}
-                onMouseEnter={e => (e.currentTarget.style.color = '#F5A623')}
-                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,.75)')}>
-                {label}
-              </Link>
-            ))}
-          </div>
-
-          {/* Right: HELP + PRICING */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-            {/* HELP dropdown */}
-            <div ref={helpRef} style={{ position: 'relative' }}>
-              <button
-                onClick={() => setShowHelp(h => !h)}
-                style={{ padding: '0 16px', height: 40, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: showHelp ? '#F5A623' : 'rgba(255,255,255,.75)', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit', letterSpacing: '.04em', borderRight: '1px solid rgba(255,255,255,.06)' }}>
-                ⓘ HELP {showHelp ? '▲' : '▼'}
-              </button>
-              {showHelp && (
-                <div style={{ position: 'absolute', right: 0, top: '100%', width: 320, background: '#fff', borderRadius: '0 0 12px 12px', boxShadow: '0 12px 40px rgba(11,29,58,.2)', zIndex: 200, overflow: 'hidden' }}>
-                  {/* For Buying / For Selling tabs */}
-                  <div style={{ display: 'flex', borderBottom: '1px solid #EEF1F6' }}>
-                    <button style={{ flex: 1, padding: '10px 0', fontSize: 13, fontWeight: 700, background: '#F5A623', color: '#0B1D3A', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>For Buying</button>
-                    <button style={{ flex: 1, padding: '10px 0', fontSize: 13, fontWeight: 600, background: '#F8F9FC', color: '#9AA3B5', border: 'none', borderLeft: '1px solid #EEF1F6', cursor: 'pointer', fontFamily: 'inherit' }}>For Selling</button>
-                  </div>
-                  <div style={{ padding: '8px 0' }}>
-                    {[
-                      { label: 'Share Feedback', icon: '💬', href: '/help' },
-                      { label: 'Raise a Complaint', icon: '⚠️', href: '/buyer/tickets' },
-                      { label: 'Email Us', icon: '✉️', href: 'mailto:support@gullyhub.com' },
-                      { label: 'Call Us', icon: '📞', href: 'tel:+918000000000' },
-                      { label: 'Help Center', icon: '❓', href: '/help' },
-                    ].map(({ label, icon, href }) => (
-                      <a key={label} href={href}
-                        style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', fontSize: 13, color: '#0B1D3A', textDecoration: 'none', transition: 'background .15s' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = '#F8F9FC')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
-                        <span style={{ fontSize: 16 }}>{icon}</span>
-                        {label}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <Link href="/pricing"
-              style={{ padding: '0 16px', height: 40, display: 'flex', alignItems: 'center', fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.75)', textDecoration: 'none', letterSpacing: '.04em', transition: 'all .15s' }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#F5A623')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,.75)')}>
-              PRICING
-            </Link>
-          </div>
-        </div>
-      </nav>
-    </div>
-  );
-}
-
-
 // ─── Hero ────────────────────────────────────────────────────────────────────
 function Hero() {
+  const { location, setLocation } = useLocation();
   const { data: cats = [] } = useAllCategories();
   const createDraft = useCreateDraftEnquiry();
   const { toast } = useToast();
@@ -296,17 +154,23 @@ function Hero() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left */}
           <div className="animate-slide-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold mb-6"
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none text-xs font-bold mb-6"
               style={{ background: 'rgba(245,166,35,.2)', border: '1px solid rgba(245,166,35,.4)', color: '#F5A623' }}>
-              <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#F5A623' }} />
+              <span className="w-2 h-2 rounded-none animate-pulse" style={{ background: '#F5A623' }} />
               India's #1 Manufacturing Marketplace
             </div>
             <h1 className="text-4xl lg:text-5xl font-black text-white leading-tight mb-6">
-              Get Manufacturing Work<br />Done <span style={{ color: '#F5A623' }}>Faster</span> with<br />Verified Suppliers
+              Connect with India's <span style={{ color: '#F5A623' }}>Best</span><br />Manufacturing Partners
             </h1>
             <p className="text-base lg:text-lg mb-8 leading-relaxed" style={{ color: 'rgba(255,255,255,.65)' }}>
-              Submit your requirement and receive quotations from <strong style={{ color: 'rgba(255,255,255,.9)' }}>5,000+ verified manufacturers</strong> across India within 24 hours.
+              Join 10,000+ businesses getting custom parts manufactured by verified suppliers. Get matched by <strong>location and capability</strong>.
             </p>
+
+            <div className="flex flex-wrap gap-4 mb-8">
+              <button onClick={() => router.push('/rfq')} className="btn btn-primary btn-lg">Post Your Requirement <ArrowRight className="w-4 h-4" /></button>
+              <button onClick={() => router.push('/join/buyer')} className="btn btn-lg" style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.2)', color: '#fff' }}>Join as Buyer</button>
+            </div>
+
             <div className="grid grid-cols-3 gap-4 mb-8">
               {[
                 { title: 'Verified Manufacturers', sub: 'All suppliers are verified' },
@@ -324,21 +188,21 @@ function Hero() {
             </div>
             {/* Floating images */}
             <div className="relative h-44 hidden lg:block">
-              <div className="absolute left-0 bottom-0 w-48 h-32 rounded-xl overflow-hidden float" style={{ border: '2px solid rgba(245,166,35,.4)', boxShadow: '0 8px 32px rgba(0,0,0,.5)' }}>
+              <div className="absolute left-0 bottom-0 w-48 h-32 rounded-none overflow-hidden float" style={{ border: '2px solid rgba(245,166,35,.4)', boxShadow: '0 8px 32px rgba(0,0,0,.5)' }}>
                 <img src="/hero-laser.jpg" alt="Laser cutting" className="w-full h-full object-cover" />
-                <div className="absolute bottom-2 left-2 text-xs font-bold text-white px-2 py-0.5 rounded-md" style={{ background: 'rgba(245,166,35,.9)' }}>Laser Cutting</div>
+                <div className="absolute bottom-2 left-2 text-xs font-bold text-white px-2 py-0.5 rounded-none" style={{ background: 'rgba(245,166,35,.9)' }}>Laser Cutting</div>
               </div>
-              <div className="absolute left-44 bottom-4 w-40 h-28 rounded-xl overflow-hidden float-delay" style={{ border: '2px solid rgba(255,255,255,.15)', boxShadow: '0 8px 32px rgba(0,0,0,.5)' }}>
+              <div className="absolute left-44 bottom-4 w-40 h-28 rounded-none overflow-hidden float-delay" style={{ border: '2px solid rgba(255,255,255,.15)', boxShadow: '0 8px 32px rgba(0,0,0,.5)' }}>
                 <img src="/hero-sparks.jpg" alt="CNC machining" className="w-full h-full object-cover" />
-                <div className="absolute bottom-2 left-2 text-xs font-bold text-white px-2 py-0.5 rounded-md" style={{ background: 'rgba(11,29,58,.85)' }}>CNC Machining</div>
+                <div className="absolute bottom-2 left-2 text-xs font-bold text-white px-2 py-0.5 rounded-none" style={{ background: 'rgba(11,29,58,.85)' }}>CNC Machining</div>
               </div>
             </div>
           </div>
 
           {/* HERO RFQ Form */}
           <div className="animate-slide-right">
-            <div className="bg-white rounded-2xl p-7 relative" style={{ boxShadow: '0 24px 80px rgba(0,0,0,.35)' }}>
-              <div className="absolute -top-3 left-6 px-4 py-1 rounded-full text-xs font-black" style={{ background: '#F5A623', color: '#0B1D3A' }}>
+            <div className="bg-white rounded-none p-7 relative" style={{ boxShadow: '0 24px 80px rgba(0,0,0,.35)' }}>
+              <div className="absolute -top-3 left-6 px-4 py-1 rounded-none text-xs font-black" style={{ background: '#F5A623', color: '#0B1D3A' }}>
                 FREE — No Credit Card Needed
               </div>
               <h2 className="text-xl font-bold mb-1" style={{ color: '#0B1D3A' }}>Request a Free Quote</h2>
@@ -383,7 +247,7 @@ function Hero() {
                 </div>
                 <button type="submit" disabled={createDraft.isPending} className="btn btn-primary w-full" style={{ padding: '13px', fontSize: '15px' }}>
                   {createDraft.isPending
-                    ? <><div className="w-4 h-4 rounded-full animate-spin flex-shrink-0" style={{ border: '2px solid rgba(11,29,58,.3)', borderTopColor: '#0B1D3A' }} />Submitting...</>
+                    ? <><div className="w-4 h-4 rounded-none animate-spin flex-shrink-0" style={{ border: '2px solid rgba(11,29,58,.3)', borderTopColor: '#0B1D3A' }} />Submitting...</>
                     : <>Get Free Quotes — It's Free! <ArrowRight className="w-4 h-4" /></>}
                 </button>
                 <p className="text-xs text-center" style={{ color: '#9AA3B5' }}>🔒 Trusted by <strong style={{ color: '#0B1D3A' }}>5,000+</strong> businesses · No spam</p>
@@ -398,11 +262,25 @@ function Hero() {
 
 // ─── Stats Bar ───────────────────────────────────────────────────────────────
 function StatsBar() {
+  const { data: mfgCounts } = useManufacturerStatusCounts();
+  const { data: enqCounts } = useEnquiryStatusCounts();
+  const { data: cats = [] } = useAllCategories();
+
+  const mfgTotal = mfgCounts?.APPROVED ?? 0;
+  const enqTotal = enqCounts?.total ?? 0;
+
+  const stats = [
+    { num: mfgTotal > 0 ? `${mfgTotal}+` : '5,000+', lbl: 'Verified Manufacturers', sub: 'Across all industries' },
+    { num: enqTotal > 0 ? `${enqTotal}+` : '20,000+', lbl: 'RFQs Processed', sub: 'Monthly quote requests' },
+    { num: cats.length > 0 ? `${cats.length}+` : '100+', lbl: 'Manufacturing Categories', sub: 'Specialized capabilities' },
+    { num: '50+', lbl: 'Cities Covered', sub: 'Nationwide network' }
+  ];
+
   return (
     <div className="stats-bar">
       <div className="container">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {[{ num: '5,000+', lbl: 'Verified Manufacturers', sub: 'Across all industries' }, { num: '20,000+', lbl: 'RFQs Processed', sub: 'Monthly quote requests' }, { num: '100+', lbl: 'Manufacturing Categories', sub: 'Specialized capabilities' }, { num: '50+', lbl: 'Cities Covered', sub: 'Nationwide network' }].map(s => (
+          {stats.map(s => (
             <div key={s.lbl} className="text-center">
               <div className="text-3xl font-black" style={{ color: '#0B1D3A' }}>{s.num}</div>
               <div className="text-xs font-bold mt-1" style={{ color: '#0B1D3A' }}>{s.lbl}</div>
@@ -450,7 +328,7 @@ function LatestRequirements() {
               <div className="space-y-1.5 mb-4">
                 <div className="flex items-center gap-2 text-xs" style={{ color: '#9AA3B5' }}><Package className="w-3.5 h-3.5" />{e.quantity}</div>
                 <div className="flex items-center gap-2 text-xs" style={{ color: '#9AA3B5' }}><MapPin className="w-3.5 h-3.5" />{e.location ?? 'India'}</div>
-                <div className="flex items-center gap-2 text-xs" style={{ color: '#9AA3B5' }}><Clock className="w-3.5 h-3.5" />2 hours ago</div>
+                <div className="flex items-center gap-2 text-xs" style={{ color: '#9AA3B5' }}><Clock className="w-3.5 h-3.5" />{relativeTime(e.createdAt)}</div>
               </div>
               <button onClick={e2 => { e2.stopPropagation(); router.push('/rfq'); }} className="btn btn-outline w-full btn-sm">
                 View Requirement <ArrowRight className="w-3.5 h-3.5" />
@@ -459,7 +337,7 @@ function LatestRequirements() {
           ))}
         </div>
         <div className="text-center">
-          <Link href="/buyer/enquiries" className="btn btn-navy btn-lg">View All RFQs <ArrowRight className="w-4 h-4" /></Link>
+          <Link href="/rfq" className="btn btn-navy btn-lg">View All RFQs <ArrowRight className="w-4 h-4" /></Link>
         </div>
       </div>
     </section>
@@ -494,7 +372,7 @@ function Capabilities() {
           <p className="lead mt-3">Find the right manufacturing partner for your specific needs</p>
         </div>
         {/* Manufacturing image */}
-        <div className="scroll-reveal mb-10 rounded-2xl overflow-hidden relative" style={{ height: '220px', border: '1px solid #EEF1F6', boxShadow: '0 8px 32px rgba(11,29,58,.12)' }}>
+        <div className="scroll-reveal mb-10 rounded-none overflow-hidden relative" style={{ height: '220px', border: '1px solid #EEF1F6', boxShadow: '0 8px 32px rgba(11,29,58,.12)' }}>
           <img src="/hero-parts.jpg" alt="Manufacturing parts" className="w-full h-full object-cover img-hover" />
           <div className="absolute inset-0 flex items-center" style={{ background: 'linear-gradient(90deg,rgba(11,29,58,.8),rgba(11,29,58,.2))' }}>
             <div className="px-10">
@@ -511,7 +389,7 @@ function Capabilities() {
               <ul className="space-y-1.5 mb-5">
                 {(cap.items || ['Quality Products', 'Fast Delivery', 'Certified Suppliers', 'Competitive Pricing', '24h Response', 'Bulk Orders']).map((item: string) => (
                   <li key={item} className="flex items-center gap-2 text-sm" style={{ color: '#5A6680' }}>
-                    <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#F5A623' }} />{item}
+                    <div className="w-1.5 h-1.5 rounded-none flex-shrink-0" style={{ background: '#F5A623' }} />{item}
                   </li>
                 ))}
               </ul>
@@ -585,7 +463,7 @@ function VerifiedManufacturers() {
           <p className="lead mt-3">Connect with trusted manufacturing partners ready to quote your project</p>
         </div>
         {/* Big hero image */}
-        <div className="scroll-reveal mb-10 rounded-2xl overflow-hidden relative" style={{ height: '200px' }}>
+        <div className="scroll-reveal mb-10 rounded-none overflow-hidden relative" style={{ height: '200px' }}>
           <img src="/mfg-grow.jpg" alt="Manufacturing workforce" className="w-full h-full object-cover img-hover" />
           <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(11,29,58,.6)' }}>
             <div className="text-center text-white">
@@ -607,14 +485,16 @@ function VerifiedManufacturers() {
                 <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: '#2ECC71' }} />
               </div>
               <div className="flex flex-wrap gap-1 mb-3">
-                {m.categories?.slice(0, 1).map((mc: any) => <span key={mc.category?.id} className="tag">{mc.category?.name}</span>)}
-                {m.capabilities?.slice(0, 2).map((mc: any) => <span key={mc.capability?.id} className="tag">{mc.capability?.name}</span>)}
+                {m.categories?.slice(0, 1).map((mc: any) => <span key={mc.category?.id || mc.category?.name} className="tag">{mc.category?.name}</span>)}
+                {m.capabilities?.slice(0, 2).map((mc: any) => <span key={mc.capability?.id || mc.capability?.name} className="tag">{mc.capability?.name}</span>)}
               </div>
               {m.description && <p className="text-xs mb-3 line-clamp-2" style={{ color: '#9AA3B5' }}>{m.description}</p>}
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-1 text-xs" style={{ color: '#9AA3B5' }}><Clock className="w-3 h-3" />Avg. 3 hours · 180+ orders</div>
+                <div className="flex items-center gap-1 text-xs" style={{ color: '#9AA3B5' }}>
+                  <Clock className="w-3 h-3" />{m.totalOrders > 0 ? `${m.totalOrders}+ orders` : 'Newly Verified'}
+                </div>
                 <div className="flex items-center gap-1 text-xs font-bold" style={{ color: '#0B1D3A' }}>
-                  <Star className="w-3.5 h-3.5" style={{ color: '#F5A623', fill: '#F5A623' }} />4.8/5.0
+                  <Star className="w-3.5 h-3.5" style={{ color: '#F5A623', fill: '#F5A623' }} />{m.rating ? m.rating.toFixed(1) : '5.0'}
                 </div>
               </div>
               <button onClick={() => router.push('/rfq')} className="btn btn-primary w-full btn-sm">Contact Supplier</button>
@@ -657,7 +537,7 @@ function HowItWorks() {
               { num: '03', icon: '💬', title: 'Receive Quotes', desc: 'Compare detailed quotes from multiple suppliers and communicate directly to finalize.' },
             ].map((s, i) => (
               <div key={s.num} className="text-center scroll-reveal" style={{ animationDelay: `${i * 0.1}s` }}>
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 text-3xl"
+                <div className="w-16 h-16 rounded-none flex items-center justify-center mx-auto mb-5 text-3xl"
                   style={{ background: 'rgba(245,166,35,.15)', border: '1px solid rgba(245,166,35,.3)' }}>
                   {s.icon}
                 </div>
@@ -680,7 +560,7 @@ function HowItWorks() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {features.map((f, i) => (
               <div key={f.title} className="feat-card group scroll-reveal" style={{ animationDelay: `${i * 0.06}s` }}>
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4 transition-all group-hover:scale-110" style={{ background: `${f.color}15`, border: `1px solid ${f.color}25` }}>
+                <div className="w-10 h-10 rounded-none flex items-center justify-center mb-4 transition-all group-hover:scale-110" style={{ background: `${f.color}15`, border: `1px solid ${f.color}25` }}>
                   <f.icon className="w-5 h-5" style={{ color: f.color }} />
                 </div>
                 <h3 className="font-bold mb-2" style={{ color: '#0B1D3A' }}>{f.title}</h3>
@@ -703,7 +583,7 @@ function ManufacturerCTA() {
       <div className="container">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
-            <span className="inline-block text-xs font-bold px-3 py-1.5 rounded-full mb-4" style={{ background: '#FFF4DC', color: '#D48A0F', border: '1px solid #FECD6A' }}>For Manufacturers</span>
+            <span className="inline-block text-xs font-bold px-3 py-1.5 rounded-none mb-4" style={{ background: '#FFF4DC', color: '#D48A0F', border: '1px solid #FECD6A' }}>For Manufacturers</span>
             <h2 className="h2 mb-4">Grow Your Manufacturing Business</h2>
             <p className="lead mb-6">Join thousands of manufacturers growing by connecting with qualified buyers on GullyHub.</p>
             <div className="space-y-5 mb-8">
@@ -713,19 +593,19 @@ function ManufacturerCTA() {
                 { icon: Globe, title: 'Expand Your Reach', desc: 'Connect with buyers beyond your local market and grow your business nationwide', color: '#00BCD4' },
               ].map(({ icon: Icon, title, desc, color }) => (
                 <div key={title} className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${color}15` }}><Icon className="w-5 h-5" style={{ color }} /></div>
+                  <div className="w-10 h-10 rounded-none flex items-center justify-center flex-shrink-0" style={{ background: `${color}15` }}><Icon className="w-5 h-5" style={{ color }} /></div>
                   <div><p className="font-bold mb-0.5" style={{ color: '#0B1D3A' }}>{title}</p><p className="text-sm" style={{ color: '#9AA3B5' }}>{desc}</p></div>
                 </div>
               ))}
             </div>
             <button onClick={() => router.push('/profile')} className="btn btn-outline-navy btn-lg">Create Your Manufacturing Profile <ArrowRight className="w-4 h-4" /></button>
           </div>
-          <div className="rounded-2xl p-7" style={{ background: '#0B1D3A', border: '1px solid rgba(255,255,255,.08)' }}>
+          <div className="rounded-none p-7" style={{ background: '#0B1D3A', border: '1px solid rgba(255,255,255,.08)' }}>
             <h3 className="font-bold text-white text-lg mb-5">What You Get</h3>
             <div className="space-y-2.5 mb-6">
               {['Dedicated company profile page', 'Showcase your capabilities & certifications', 'Receive targeted RFQ notifications', 'Direct communication with buyers', 'Portfolio & case studies section', 'Analytics & performance tracking', 'Priority placement in search results', 'Lead management dashboard'].map(f => (
                 <div key={f} className="flex items-center gap-3">
-                  <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#F5A623' }}>
+                  <div className="w-5 h-5 rounded-none flex items-center justify-center flex-shrink-0" style={{ background: '#F5A623' }}>
                     <Chk className="w-3 h-3 font-black" style={{ color: '#0B1D3A' }} />
                   </div>
                   <span className="text-sm" style={{ color: 'rgba(255,255,255,.8)' }}>{f}</span>
@@ -762,7 +642,7 @@ function Resources() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
           {resources.map(r => (
             <div key={r.title} className="card group cursor-pointer scroll-reveal" onClick={() => router.push('/resources')}>
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center mb-3" style={{ background: '#FFF4DC', border: '1px solid #FECD6A' }}>
+              <div className="w-8 h-8 rounded-none flex items-center justify-center mb-3" style={{ background: '#FFF4DC', border: '1px solid #FECD6A' }}>
                 <BookOpen className="w-4 h-4" style={{ color: '#D48A0F' }} />
               </div>
               <span className="text-xs font-bold uppercase tracking-wide" style={{ color: '#F5A623' }}>{r.type}</span>
@@ -799,7 +679,7 @@ function CTASection() {
       <div className="hero-dots absolute inset-0 opacity-20" style={{ zIndex: 1 }} />
       {/* Content */}
       <div className="container relative text-center" style={{ zIndex: 2 }}>
-        <div style={{ display: 'inline-block', background: 'rgba(245,166,35,.15)', border: '1px solid rgba(245,166,35,.3)', borderRadius: 20, padding: '4px 16px', marginBottom: 20 }}>
+        <div style={{ display: 'inline-block', background: 'rgba(245,166,35,.15)', border: '1px solid rgba(245,166,35,.3)', borderRadius: 0, padding: '4px 16px', marginBottom: 20 }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: '#F5A623', letterSpacing: '.08em' }}>JOIN 10,000+ BUSINESSES</span>
         </div>
         <h2 className="text-3xl lg:text-4xl font-black text-white mb-4">
@@ -829,7 +709,7 @@ function LogisticsBanner() {
     <section style={{ background: '#0A3D55', padding: '64px 24px', borderTop: '3px solid #00BCD4' }}>
       <div style={{ maxWidth: 1100, margin: '0 auto', display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 40 }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(0,188,212,.2)', border: '1px solid rgba(0,188,212,.4)', borderRadius: 20, padding: '4px 14px', marginBottom: 16 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(0,188,212,.2)', border: '1px solid rgba(0,188,212,.4)', borderRadius: 0, padding: '4px 14px', marginBottom: 16 }}>
             <span style={{ fontSize: 16 }}>🚚</span>
             <span style={{ fontSize: 12, fontWeight: 700, color: '#00E5FF', letterSpacing: '.06em' }}>FOR LOGISTICS PROVIDERS</span>
           </div>
@@ -856,8 +736,8 @@ function LogisticsBanner() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, flexShrink: 0 }}>
           <button
-            onClick={() => router.push('/logistics-register')}
-            style={{ padding: '15px 34px', background: 'linear-gradient(135deg, #00BCD4, #0097A7)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', boxShadow: '0 8px 28px rgba(0,188,212,.45)', letterSpacing: '.02em' }}>
+            onClick={() => router.push('/logistics/register')}
+            style={{ padding: '15px 34px', background: 'linear-gradient(135deg, #00BCD4, #0097A7)', color: '#fff', border: 'none', borderRadius: 0, fontSize: 15, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', boxShadow: '0 8px 28px rgba(0,188,212,.45)', letterSpacing: '.02em' }}>
             Register as Logistics Partner →
           </button>
           <p style={{ fontSize: 12, color: 'rgba(255,255,255,.4)', textAlign: 'center' }}>Free to join · Admin verified · Start earning</p>
@@ -882,12 +762,9 @@ function Footer() {
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr', gap: 40, marginBottom: 48, alignItems: 'start' }}>
           {/* Brand column */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-              <img src="/logo.jpg" alt="GullyHub" style={{ width: 40, height: 40, borderRadius: 12, objectFit: 'contain' }} />
-              <div>
-                <p style={{ fontWeight: 800, fontSize: 16, color: '#fff', lineHeight: 1.1 }}>GullyHub</p>
-                <p style={{ fontSize: 10, fontWeight: 700, color: '#F5A623', letterSpacing: '.06em' }}>MANUFACTURING MARKETPLACE</p>
-              </div>
+            <div style={{ marginBottom: 16 }}>
+              <Logo size={40} light />
+              <p style={{ fontSize: 10, fontWeight: 700, color: '#F5A623', letterSpacing: '.06em', marginTop: 4 }}>MANUFACTURING MARKETPLACE</p>
             </div>
             <p style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.8, marginBottom: 20, maxWidth: 280 }}>
               India's most comprehensive B2B manufacturing marketplace. Connecting buyers with verified manufacturers since 2024.
@@ -904,7 +781,7 @@ function Footer() {
                 { label: 'Facebook', icon: '📘', href: 'https://facebook.com' },
               ].map(s => (
                 <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer"
-                  style={{ width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.08)', textDecoration: 'none', transition: 'background .2s', fontSize: 15 }}
+                  style={{ width: 36, height: 36, borderRadius: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.08)', textDecoration: 'none', transition: 'background .2s', fontSize: 15 }}
                   title={s.label}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(245,166,35,.15)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,.06)')}
@@ -969,26 +846,28 @@ const scrollRevealStyle = `
 export default function LandingPage() {
   const router = useRouter();
   const [showPopup, setShowPopup] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   useScrollReveal();
 
   useEffect(() => {
-    const alreadyShown = sessionStorage.getItem('gh_popup_shown');
+    if (isAuthenticated) return;
+    const alreadyShown = localStorage.getItem('gh_popup_shown');
     if (!alreadyShown) {
-      const t = setTimeout(() => setShowPopup(true), 3500);
+      const t = setTimeout(() => setShowPopup(true), 1500);
       return () => clearTimeout(t);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const handlePhoneSubmit = (phone: string) => {
-    sessionStorage.setItem('gh_popup_shown', '1');
-    sessionStorage.setItem('gh_buyer_phone', phone);
+    localStorage.setItem('gh_popup_shown', '1');
+    localStorage.setItem('gh_buyer_phone', phone);
     setShowPopup(false);
-    router.push('/buyer');
+    router.push('/buyer/dashboard');
   };
 
   const handlePopupClose = () => {
-    sessionStorage.setItem('gh_popup_shown', '1');
+    localStorage.setItem('gh_popup_shown', '1');
     setShowPopup(false);
   };
 

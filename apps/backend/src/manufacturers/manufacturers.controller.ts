@@ -32,12 +32,19 @@ export class ManufacturersController {
   findAll(
     @Query('search') search?: string,
     @Query('status') status?: ApprovalStatus,
+    @Query('categoryId') categoryId?: string,
+    @Query('industryId') industryId?: string,
+    @Query('capabilityId') capabilityId?: string,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
-    return this.svc.findAll({ search, status, page: +page || 1, limit: +limit || 20 });
+    return this.svc.findAll({ 
+      search, status, categoryId, industryId, capabilityId, 
+      page: +page || 1, limit: +limit || 20 
+    });
   }
 
+  @Public()
   @ApiBearerAuth()
   @Get('status-counts')
   getStatusCounts() { return this.svc.getStatusCounts(); }
@@ -56,7 +63,8 @@ export class ManufacturersController {
 
   @ApiBearerAuth()
   @Post()
-  create(@CurrentUser() user: any, @Body() dto: CreateManufacturerDto) {
+  async create(@CurrentUser() user: any, @Body() dto: CreateManufacturerDto) {
+    console.log(`[ManufacturersController] CREATE request for user ${user?.id}`, dto);
     return this.svc.create({ ...dto, userId: user.id });
   }
 
@@ -66,14 +74,10 @@ export class ManufacturersController {
   }
 
   @Patch(':id/approve')
-  async approve(@Param('id') id: string) {
-    const updated = await this.svc.approve(id);
-    return { success: true, data: updated };
-  }
+  approve(@Param('id') id: string) { return this.svc.approve(id); }
 
   @Patch(':id/reject')
-  async reject(@Param('id') id: string, @Body() body: { reason?: string }) {
-    const updated = await this.svc.reject(id, body?.reason);
-    return { success: true, data: updated };
+  reject(@Param('id') id: string, @Body() body: { reason?: string }) {
+    return this.svc.reject(id, body?.reason);
   }
 }

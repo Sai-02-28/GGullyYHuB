@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 export default function AboutPage() {
   return (
@@ -14,12 +15,12 @@ export default function AboutPage() {
           { title:'Who We Are', content:'GullyHub is a product of Gully Sales Private Limited, headquartered in Bengaluru, Karnataka. Founded in 2024, we are building the most comprehensive manufacturing marketplace for the Indian market.' },
           { title:'Our Story', content:'We saw firsthand how difficult it was for buyers to find reliable manufacturers and for manufacturers to reach buyers outside their geography. GullyHub was born out of this gap — a platform where trust, technology, and transparency drive manufacturing procurement.' },
         ].map(s => (
-          <div key={s.title} className="bg-white rounded-2xl p-8" style={{ border:'1px solid #EEF1F6' }}>
+          <div key={s.title} className="bg-white rounded-none p-8" style={{ border:'1px solid #EEF1F6' }}>
             <h2 className="text-2xl font-bold mb-4" style={{ color:'#0B1D3A' }}>{s.title}</h2>
             <p className="leading-relaxed" style={{ color:'#5A6680' }}>{s.content}</p>
           </div>
         ))}
-        <div className="bg-white rounded-2xl p-8" style={{ border:'1px solid #EEF1F6' }}>
+        <div className="bg-white rounded-none p-8" style={{ border:'1px solid #EEF1F6' }}>
           <h2 className="text-2xl font-bold mb-4" style={{ color:'#0B1D3A' }}>Contact Us</h2>
           <div className="space-y-2 text-sm" style={{ color:'#5A6680' }}>
             <p>📍 #257, 3rd Floor, Sri Nanjundeshwara Complex, Nagarbhavi 8th Block, Bengaluru - 560072</p>

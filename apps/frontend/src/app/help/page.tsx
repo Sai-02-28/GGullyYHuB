@@ -1,7 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { Search, ShoppingBag, Building2, CreditCard, MessageSquare, Shield, HelpCircle, FileText, ArrowRight, Phone, Mail, ChevronRight } from 'lucide-react';
+import { Search, ShoppingBag, Building2, CreditCard, MessageSquare, Shield, HelpCircle, FileText, ArrowRight, Phone, Mail, ChevronRight, Clock } from 'lucide-react';
+import { Logo } from '@/components/ui/Logo';
+import { BrandedLoader } from '@/components/ui/BrandedLoader';
 
 const topics = [
   { icon: ShoppingBag, emoji: '🛒', title: 'Buying on GullyHub', desc: 'Find and get quotes from suppliers', color: '#F5A623',
@@ -27,7 +29,7 @@ const faqs = [
   { q: 'How does payment protection work?', a: 'GullyHub facilitates secure escrow payments. Funds are released to manufacturers only after you confirm satisfactory delivery, protecting both parties.' },
 ];
 
-export default function HelpPage() {
+function HelpContent() {
   const [search, setSearch] = useState('');
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
@@ -38,13 +40,17 @@ export default function HelpPage() {
       {/* Header */}
       <div style={{ background: 'linear-gradient(135deg,#0B1D3A,#1A3157)', padding: '60px 0 40px' }}>
         <div className="container text-center">
-          <h1 className="text-4xl font-black text-white mb-3">"Hello, how can we assist you today?"</h1>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 24 }}>
+             <Logo size={40} light />
+             <div style={{ color: '#F5A623', fontSize: 10, fontWeight: 700, letterSpacing: '.2em', textTransform: 'uppercase' }}>Knowledge Matrix</div>
+          </div>
+          <h1 className="text-4xl font-black text-white mb-3">Maximize Your Production Pipeline</h1>
           <p className="mb-8" style={{ color: 'rgba(255,255,255,.6)' }}>Search our help center or browse topics below</p>
-          <div className="relative max-w-lg mx-auto">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 pointer-events-none" style={{ color: '#9AA3B5' }} />
+          <div className="search-wrap max-w-lg mx-auto">
+            <Search className="search-icon w-5 h-5" />
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search using keywords..."
-              className="inp pl-12 pr-4 py-4 text-base w-full" style={{ borderRadius: '12px', boxShadow: '0 4px 20px rgba(0,0,0,.2)' }} />
+              className="inp py-4 text-base w-full" style={{ borderRadius: '12px', boxShadow: '0 4px 20px rgba(0,0,0,.2)' }} />
           </div>
           {/* Quick links */}
           <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
@@ -133,5 +139,13 @@ export default function HelpPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function HelpPage() {
+  return (
+    <Suspense fallback={<BrandedLoader message="INITIALIZING KNOWLEDGE MATRIX..." />}>
+      <HelpContent />
+    </Suspense>
   );
 }

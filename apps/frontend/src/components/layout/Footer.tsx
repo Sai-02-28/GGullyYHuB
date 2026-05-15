@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/Logo';
 
 export function Footer() {
   const footerCols = [
@@ -14,9 +15,9 @@ export function Footer() {
         <div className="grid grid-cols-1 lg:grid-cols-6 gap-10 mb-12">
           <div className="lg:col-span-2">
             <div className="flex items-center gap-2.5 mb-4">
-              <img src="/logo.jpg" alt="GullyHub" className="w-9 h-9 rounded-xl" style={{ objectFit: 'contain' }} />
-              <div>
-                <p className="font-bold text-white">GullyHub</p>
+              <Logo size="lg" light />
+              <div style={{ borderLeft: '1px solid rgba(255,255,255,.1)', paddingLeft: 12 }}>
+                <p className="font-bold text-white leading-tight">GullyHub</p>
                 <p className="text-xs font-bold" style={{ color: '#F5A623' }}>Manufacturing Marketplace</p>
               </div>
             </div>
@@ -34,7 +35,7 @@ export function Footer() {
                 { label: 'Facebook', icon: '📘', href: 'https://facebook.com' },
               ].map(s => (
                 <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-xl flex items-center justify-center transition-all hover:scale-110"
+                  className="w-9 h-9 rounded-none flex items-center justify-center transition-all hover:scale-110"
                   style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.1)' }}
                   title={s.label}>{s.icon}</a>
               ))}

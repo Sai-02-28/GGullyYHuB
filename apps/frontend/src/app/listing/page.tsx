@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { CheckCircle2, ArrowRight, TrendingUp, Eye, Globe, BarChart2, Award, Star } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Navbar } from '@/components/layout/Navbar';
 
 export default function ListingPage() {
   const router = useRouter();
@@ -22,10 +23,11 @@ export default function ListingPage() {
 
   return (
     <div style={{ background: '#F8F9FC', minHeight: '100vh' }}>
+      <Navbar />
       {/* Hero */}
       <div style={{ background: 'linear-gradient(135deg,#0B1D3A,#1A3157)', padding: '60px 0' }}>
         <div className="container text-center">
-          <span className="inline-block text-xs font-bold px-3 py-1.5 rounded-full mb-4" style={{ background: 'rgba(245,166,35,.2)', border: '1px solid rgba(245,166,35,.4)', color: '#F5A623' }}>
+          <span className="inline-block text-xs font-bold px-3 py-1.5 rounded-none mb-4" style={{ background: 'rgba(245,166,35,.2)', border: '1px solid rgba(245,166,35,.4)', color: '#F5A623' }}>
             For Manufacturers
           </span>
           <h1 className="text-4xl font-black text-white mb-4">Learn More About Listing<br />Your Manufacturing Business</h1>
@@ -52,7 +54,7 @@ export default function ListingPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
           {benefits.map(b => (
             <div key={b.title} className="card group">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4 transition-all group-hover:scale-110"
+              <div className="w-10 h-10 rounded-none flex items-center justify-center mb-4 transition-all group-hover:scale-110"
                 style={{ background: `${b.color}15`, border: `1px solid ${b.color}25` }}>
                 <b.icon className="w-5 h-5" style={{ color: b.color }} />
               </div>
@@ -69,7 +71,7 @@ export default function ListingPage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-16">
           {plans.map(p => (
-            <div key={p.name} className={`rounded-2xl p-7 relative ${p.featured ? '' : ''}`}
+            <div key={p.name} className={`rounded-none p-7 relative ${p.featured ? '' : ''}`}
               style={{
                 background: p.featured ? '#0B1D3A' : 'white',
                 border: p.featured ? `2px solid #F5A623` : '1px solid #EEF1F6',
@@ -77,7 +79,7 @@ export default function ListingPage() {
                 transform: p.featured ? 'scale(1.03)' : 'none',
               }}>
               {p.featured && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-black" style={{ background: '#F5A623', color: '#0B1D3A' }}>
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-none text-xs font-black" style={{ background: '#F5A623', color: '#0B1D3A' }}>
                   MOST POPULAR
                 </div>
               )}

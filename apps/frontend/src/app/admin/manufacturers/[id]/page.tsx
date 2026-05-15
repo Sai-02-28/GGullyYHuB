@@ -2,13 +2,14 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Building2, User, Phone, Mail, MapPin, Calendar, Users, Award, CheckCircle2, XCircle, AlertTriangle, Eye } from 'lucide-react';
+import { ArrowLeft, Building2, User, Phone, Mail, MapPin, Calendar, Users, Award, CheckCircle2, XCircle, AlertTriangle, Eye, FileText } from 'lucide-react';
 import { useManufacturer, useApproveManufacturer, useRejectManufacturer } from '@/hooks/useApi';
 import { useToast } from '@/components/ui/Toast';
 import { format } from 'date-fns';
 
-const safeFormat = (d: any, fmt: string) => { try { return d ? format(new Date(d), fmt) : '—'; } catch { return '—'; } };
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
+const safeFormat = (d: any, fmt: string) => { try { return d ? format(new Date(d), fmt) : '—'; } catch { return '—'; } };
 
 const BDG: Record<string,string> = { PENDING:'badge-pending',APPROVED:'badge-approved',REJECTED:'badge-rejected' };
 const LBLS: Record<string,string> = { PENDING:'Pending Approval',APPROVED:'Approved',REJECTED:'Rejected' };
@@ -63,12 +64,15 @@ export default function ManufacturerDetailPage() {
   return (
     <>
       <div className="space-y-5">
+        {/* Breadcrumbs */}
+        <Breadcrumbs items={[
+          { label: 'Manufacturers', href: '/admin/manufacturers' },
+          { label: mfg.companyName || 'Manufacturer Details', href: `/admin/manufacturers/${id}` }
+        ]} customRoot={{ label: 'Admin', href: '/admin/dashboard' }} />
+
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <Link href="/admin/manufacturers" className="inline-flex items-center gap-1.5 text-sm mb-3 hover:text-orange-500 transition-colors font-medium" style={{ color: '#9AA3B5' }}>
-              <ArrowLeft className="w-4 h-4" />Back to Manufacturers
-            </Link>
             <h1 className="text-2xl font-bold" style={{ color: '#0B1D3A' }}>{mfg.companyName}</h1>
             <p className="text-sm mt-0.5" style={{ color: '#9AA3B5' }}>ID: MFR{mfg.id.slice(-6).toUpperCase()} · Registered {safeFormat(mfg.createdAt, 'MMM d, yyyy')}</p>
           </div>
@@ -121,10 +125,56 @@ export default function ManufacturerDetailPage() {
               {cats.length === 0 && caps.length === 0
                 ? <p className="text-sm" style={{ color: '#9AA3B5' }}>No capabilities listed</p>
                 : <div className="flex flex-wrap gap-2">
-                    {cats.map((c:any) => <span key={c?.id} className="px-3 py-1 text-sm font-semibold rounded-lg" style={{ background: '#FFF4DC', border: '1px solid #FECD6A', color: '#D48A0F' }}>{c?.name}</span>)}
+                    {cats.map((c:any) => <span key={c?.id} className="px-3 py-1 text-sm font-semibold rounded-none" style={{ background: '#FFF4DC', border: '1px solid #FECD6A', color: '#D48A0F' }}>{c?.name}</span>)}
                     {caps.map((c:any) => <span key={c?.id} className="tag">{c?.name}</span>)}
                   </div>
               }
+            </div>
+
+            {/* Matching & Quotes */}
+            <div className="admin-card space-y-4">
+              <div className="flex items-center gap-2 pb-3" style={{ borderBottom: '1px solid #EEF1F6' }}>
+                <FileText className="w-4 h-4" style={{ color: '#F5A623' }} />
+                <h2 className="font-bold text-sm" style={{ color: '#0B1D3A' }}>Enquiry & Quote History</h2>
+              </div>
+              {mfg.matchedEnquiries?.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        <th>Enquiry</th>
+                        <th>Matched On</th>
+                        <th>Status</th>
+                        <th>Quote Amount</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mfg.matchedEnquiries.map((me: any) => {
+                        const quote = mfg.quotes?.find((q: any) => q.enquiryId === me.enquiryId);
+                        return (
+                          <tr key={me.enquiryId}>
+                            <td>
+                              <p className="font-bold">{me.enquiry?.requirement}</p>
+                              <p className="text-[10px]" style={{ color: '#9AA3B5' }}>{me.enquiry?.enquiryNumber}</p>
+                            </td>
+                            <td>{safeFormat(me.notifiedAt, 'MMM d, yyyy')}</td>
+                            <td><span className={`badge ${me.enquiry?.status === 'MATCHED' ? 'badge-matched' : 'badge-inprogress'}`}>{me.enquiry?.status}</span></td>
+                            <td className="font-bold text-orange-600">{quote ? `₹${quote.amount.toLocaleString('en-IN')}` : '—'}</td>
+                            <td>
+                              <Link href={`/admin/enquiries/${me.enquiryId}`} className="btn btn-sm btn-ghost"><Eye className="w-3.5 h-3.5" /></Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center py-8" style={{ color: '#9AA3B5' }}>
+                  <p className="text-sm">No enquiries matched yet.</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -140,7 +190,7 @@ export default function ManufacturerDetailPage() {
                 <p className="text-xs mb-4" style={{ color: '#9AA3B5' }}>Review the manufacturer details and take action. An email will be sent automatically.</p>
                 <div className="space-y-2">
                   <button onClick={handleApprove} disabled={approve.isPending} className="btn btn-success w-full">
-                    {approve.isPending ? <><div className="w-4 h-4 rounded-full animate-spin" style={{ border: '2px solid rgba(255,255,255,.3)', borderTopColor: '#fff' }} />Processing...</>
+                    {approve.isPending ? <><div className="w-4 h-4 rounded-none animate-spin" style={{ border: '2px solid rgba(255,255,255,.3)', borderTopColor: '#fff' }} />Processing...</>
                       : <><CheckCircle2 className="w-4 h-4" />Approve Manufacturer</>}
                   </button>
                   <button onClick={() => setShowRejectModal(true)} disabled={reject.isPending} className="btn btn-danger w-full">
@@ -183,7 +233,7 @@ export default function ManufacturerDetailPage() {
                   <Award className="w-4 h-4" style={{ color: '#F5A623' }} />Certifications
                 </h3>
                 {mfg.certifications.map((cert: string) => (
-                  <div key={cert} className="flex items-center gap-2 px-3 py-2 rounded-lg"
+                  <div key={cert} className="flex items-center gap-2 px-3 py-2 rounded-none"
                     style={{ background: '#FFF4DC', border: '1px solid #FECD6A' }}>
                     <Award className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#D48A0F' }} />
                     <span className="text-sm font-medium" style={{ color: '#D48A0F' }}>{cert}</span>
@@ -200,7 +250,7 @@ export default function ManufacturerDetailPage() {
         <div className="modal-bg" onClick={() => setShowRejectModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#FEF2F2' }}>
+              <div className="w-10 h-10 rounded-none flex items-center justify-center" style={{ background: '#FEF2F2' }}>
                 <XCircle className="w-5 h-5 text-red-500" />
               </div>
               <div>

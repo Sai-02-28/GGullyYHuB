@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 export default function TermsPage() {
   return (
@@ -12,7 +13,7 @@ export default function TermsPage() {
           { title:'5. Prohibited Activities', content:'Users may not engage in fraudulent activities, post false information, harass other users, or violate any applicable laws. GullyHub reserves the right to terminate accounts that violate these terms.' },
           { title:'6. Limitation of Liability', content:'GullyHub shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use the service.' },
         ].map(s => (
-          <div key={s.title} className="bg-white rounded-xl p-6" style={{ border:'1px solid #EEF1F6' }}>
+          <div key={s.title} className="bg-white rounded-none p-6" style={{ border:'1px solid #EEF1F6' }}>
             <h2 className="font-bold text-lg mb-3" style={{ color:'#0B1D3A' }}>{s.title}</h2>
             <p className="text-sm leading-relaxed" style={{ color:'#5A6680' }}>{s.content}</p>
           </div>

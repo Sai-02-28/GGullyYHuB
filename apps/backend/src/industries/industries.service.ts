@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { slugify } from '../common/utils';
 
 @Injectable()
 export class IndustriesService {
@@ -16,16 +17,18 @@ export class IndustriesService {
   }
 
   async create(name: string) {
-    const exists = await this.prisma.industry.findUnique({ where: { name } });
-    if (exists) throw new ConflictException('Industry name already exists');
-    return this.prisma.industry.create({ data: { name } });
+    const slug = slugify(name);
+    const exists = await this.prisma.industry.findFirst({ where: { OR: [{ name }, { slug }] } });
+    if (exists) throw new ConflictException('Industry name or slug already exists');
+    return this.prisma.industry.create({ data: { name, slug } });
   }
 
   async update(id: string, name: string) {
     await this.findOne(id);
-    const dup = await this.prisma.industry.findFirst({ where: { name, NOT: { id } } });
-    if (dup) throw new ConflictException('Industry name already exists');
-    return this.prisma.industry.update({ where: { id }, data: { name } });
+    const slug = slugify(name);
+    const dup = await this.prisma.industry.findFirst({ where: { OR: [{ name }, { slug }], NOT: { id } } });
+    if (dup) throw new ConflictException('Industry name or slug already exists');
+    return this.prisma.industry.update({ where: { id }, data: { name, slug } });
   }
 
   async remove(id: string) {
@@ -44,7 +47,7 @@ export class IndustriesService {
     const industry = await this.findOne(industryId);
     // First check if industry already has categories — return those
     const existing = await this.prisma.category.findMany({
-      where: { industryId, parentId: null },
+      where: { industryId },
       orderBy: { name: 'asc' },
     });
     if (existing.length > 0) return existing.map((c: any) => c.name);

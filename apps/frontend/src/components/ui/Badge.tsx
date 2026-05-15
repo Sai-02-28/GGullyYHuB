@@ -1,27 +1,28 @@
 const MAP: Record<string, string> = {
-  PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
-  APPROVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  REJECTED: 'bg-red-50 text-red-700 border-red-200',
-  NEW: 'bg-blue-50 text-blue-700 border-blue-200',
-  MATCHED: 'bg-violet-50 text-violet-700 border-violet-200',
-  IN_PROGRESS: 'bg-orange-50 text-orange-700 border-orange-200',
-  CLOSED: 'bg-slate-100 text-slate-600 border-slate-200',
+  PENDING: 'bg-[#FFFBEB] text-[#B45309] border-[#FEF3C7]',
+  APPROVED: 'bg-[#ECFDF5] text-[#047857] border-[#D1FAE5]',
+  REJECTED: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FEE2E2]',
+  NEW: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE]',
+  MATCHED: 'bg-[#F5F3FF] text-[#6D28D9] border-[#EDE9FE]',
+  IN_PROGRESS: 'bg-[#FFF7ED] text-[#C2410C] border-[#FFEDD5]',
+  CLOSED: 'bg-[#F8F9FC] text-[#64748B] border-[#E2E8F0]',
 };
+
 const LABELS: Record<string, string> = {
-  PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected',
-  NEW: 'New', MATCHED: 'Matched', IN_PROGRESS: 'In Progress', CLOSED: 'Closed',
+  PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED',
+  NEW: 'NEW', MATCHED: 'MATCHED', IN_PROGRESS: 'IN OPS', CLOSED: 'CLOSED',
 };
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold border ${MAP[status] ?? 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black border uppercase tracking-wider ${MAP[status] ?? 'bg-slate-50 text-slate-600 border-slate-200'}`}>
       <span className={`w-1.5 h-1.5 mr-1.5 inline-block ${
-        status === 'APPROVED' ? 'bg-emerald-500' :
-        status === 'REJECTED' ? 'bg-red-500' :
-        status === 'PENDING' ? 'bg-amber-500' :
-        status === 'NEW' ? 'bg-blue-500' :
-        status === 'MATCHED' ? 'bg-violet-500' :
-        status === 'IN_PROGRESS' ? 'bg-orange-500' : 'bg-slate-400'
+        status === 'APPROVED' ? 'bg-[#10B981]' :
+        status === 'REJECTED' ? 'bg-[#EF4444]' :
+        status === 'PENDING' ? 'bg-[#F59E0B]' :
+        status === 'NEW' ? 'bg-[#3B82F6]' :
+        status === 'MATCHED' ? 'bg-[#8B5CF6]' :
+        status === 'IN_PROGRESS' ? 'bg-[#F97316]' : 'bg-slate-400'
       }`} />
       {LABELS[status] ?? status}
     </span>

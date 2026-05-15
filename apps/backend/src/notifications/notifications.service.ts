@@ -2,20 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from './email.service';
 
-export const NotificationType = {
-  APPROVAL: 'APPROVAL',
-  REJECTION: 'REJECTION',
-  ENQUIRY: 'ENQUIRY',
-  QUOTE_SUBMITTED: 'QUOTE_SUBMITTED',
-  TRANSPORT_QUOTE: 'TRANSPORT_QUOTE',
-} as const;
-
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger('NotificationsService');
   constructor(private prisma: PrismaService, private email: EmailService) {}
 
-  async create(data: { userId: string; title: string; message: string; type: string; link?: string }) {
+  async create(data: { userId: string; title: string; message: string; type: string }) {
     return this.prisma.notification.create({ data });
   }
 
@@ -37,18 +29,6 @@ export class NotificationsService {
       title: 'Application Update',
       message: `Your application for ${opts.companyName} was not approved. ${opts.reason || ''}`,
     });
-  }
-
-  async sendLogisticsApproved(opts: { userId: string; providerName: string; companyName: string; toEmail: string }) {
-    await this.create({ userId: opts.userId, type: 'APPROVAL',
-      title: '🎉 Provider Approved!',
-      message: `${opts.companyName} is now live. Buyers can request transport from you.`,
-    });
-    // Reuse manufacturerApproved email template for parity, but with provider name
-    await this.email.send(this.email.manufacturerApproved({
-      to: opts.toEmail, manufacturerName: opts.providerName, companyName: opts.companyName,
-      loginLink: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/login`,
-    }));
   }
 
   async sendNewEnquiryToManufacturer(opts: {
@@ -82,6 +62,48 @@ export class NotificationsService {
         enquiryNumber: opts.enquiryNumber,
       }));
     }
+  }
+
+  async sendNewQuoteToBuyer(opts: {
+    buyerUserId: string;
+    shipmentId: string;
+    providerName: string;
+    amount: number;
+  }) {
+    await this.create({
+      userId: opts.buyerUserId,
+      type: 'SHIPMENT',
+      title: 'New Transport Quote',
+      message: `${opts.providerName} has submitted a quote of ₹${opts.amount.toLocaleString('en-IN')} for your shipment.`,
+    });
+  }
+
+  async sendQuoteBookedToLogistics(opts: {
+    logisticsUserId: string;
+    shipmentId: string;
+    origin: string;
+    destination: string;
+  }) {
+    await this.create({
+      userId: opts.logisticsUserId,
+      type: 'SHIPMENT',
+      title: 'Quote Booked! 🎉',
+      message: `Your quote for the shipment from ${opts.origin} to ${opts.destination} has been accepted.`,
+    });
+  }
+
+  async sendTrackingUpdateToBuyer(opts: {
+    buyerUserId: string;
+    shipmentId: string;
+    status: string;
+    location?: string;
+  }) {
+    await this.create({
+      userId: opts.buyerUserId,
+      type: 'SHIPMENT',
+      title: 'Shipment Update',
+      message: `Your shipment status is now: ${opts.status}${opts.location ? ` at ${opts.location}` : ''}.`,
+    });
   }
 
   findAll(userId: string) {

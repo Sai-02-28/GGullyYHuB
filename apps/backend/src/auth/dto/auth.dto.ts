@@ -16,4 +16,21 @@ export class RegisterDto {
   @ApiProperty() @IsString() name: string;
   @ApiProperty({ enum: Role, required: false })
   @IsOptional() @IsEnum(Role) role?: Role;
+  @ApiProperty({ required: false })
+  @IsOptional() manufacturerData?: any;
+  @ApiProperty({ required: false })
+  @IsOptional() logisticsData?: {
+    companyName: string;
+    contactPerson: string;
+    phone: string;
+    location: string;
+    city?: string;
+    state?: string;
+    gstNumber?: string;
+    fleetSize?: string;
+    vehicleTypes?: string[];
+    serviceAreas?: string[];
+  };
+  @ApiProperty({ required: false })
+  @IsOptional() buyerData?: any;
 }

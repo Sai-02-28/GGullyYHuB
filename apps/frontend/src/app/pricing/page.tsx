@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { CheckCircle2, Shield } from 'lucide-react';
+import { Logo } from '@/components/ui/Logo';
+import { Navbar } from '@/components/layout/Navbar';
 
 export const metadata = { title: 'Pricing Plans — GullyHub' };
 
@@ -40,22 +42,10 @@ const STATS = [
 export default function PricingPage() {
   return (
     <div style={{ fontFamily: 'Inter, sans-serif', background: '#F8F9FC', minHeight: '100vh' }}>
-      {/* Nav */}
-      <nav style={{ background: '#0B1D3A', height: 64, padding: '0 80px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-          <div style={{ width: 36, height: 36, borderRadius: 10, background: '#F5A623', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 18, color: '#0B1D3A' }}>G</div>
-          <span style={{ color: '#fff', fontWeight: 800, fontSize: 20 }}>GullyHub</span>
-        </Link>
-        <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
-          <Link href="/manufacturers" style={{ color: 'rgba(255,255,255,.7)', fontSize: 14, textDecoration: 'none' }}>Browse Suppliers</Link>
-          <Link href="/rfq" style={{ color: 'rgba(255,255,255,.7)', fontSize: 14, textDecoration: 'none' }}>Post RFQ</Link>
-          <Link href="/auth/login" style={{ background: '#F5A623', color: '#0B1D3A', padding: '8px 20px', borderRadius: 8, fontSize: 14, fontWeight: 700, textDecoration: 'none' }}>Sign In</Link>
-        </div>
-      </nav>
-
+      <Navbar />
       {/* Hero */}
       <div style={{ background: 'linear-gradient(135deg, #0B1D3A 0%, #1A3157 100%)', padding: '72px 80px 80px', textAlign: 'center' }}>
-        <div style={{ display: 'inline-block', background: 'rgba(245,166,35,.15)', border: '1px solid rgba(245,166,35,.3)', borderRadius: 20, padding: '6px 16px', fontSize: 12, color: '#F5A623', fontWeight: 700, marginBottom: 20, letterSpacing: '.06em' }}>
+        <div style={{ display: 'inline-block', background: 'rgba(245,166,35,.15)', border: '1px solid rgba(245,166,35,.3)', borderRadius: 0, padding: '6px 16px', fontSize: 12, color: '#F5A623', fontWeight: 700, marginBottom: 20, letterSpacing: '.06em' }}>
           PRICING PLANS
         </div>
         <h1 style={{ fontSize: 48, fontWeight: 900, color: '#fff', marginBottom: 16, lineHeight: 1.15 }}>
@@ -71,7 +61,7 @@ export default function PricingPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 24 }}>
           {PLANS.map(plan => (
             <div key={plan.name} style={{
-              background: '#fff', borderRadius: 20,
+              background: '#fff', borderRadius: 0,
               border: plan.highlight ? '2.5px solid #F5A623' : '1px solid #EEF1F6',
               overflow: 'hidden', position: 'relative',
               boxShadow: plan.highlight ? '0 12px 48px rgba(245,166,35,.2)' : '0 4px 16px rgba(11,29,58,.06)',
@@ -92,7 +82,7 @@ export default function PricingPage() {
                   <span style={{ fontSize: 13, color: '#9AA3B5', marginLeft: 4 }}>{plan.period}</span>
                 </div>
                 <Link href={plan.href} style={{
-                  display: 'block', textAlign: 'center', padding: '12px 20px', borderRadius: 10,
+                  display: 'block', textAlign: 'center', padding: '12px 20px', borderRadius: 0,
                   fontSize: 14, fontWeight: 700, textDecoration: 'none', marginBottom: 24,
                   background: plan.highlight ? '#F5A623' : '#F8F9FC',
                   color: plan.highlight ? '#0B1D3A' : '#0B1D3A',
@@ -110,7 +100,7 @@ export default function PricingPage() {
                     ))}
                     {plan.missing.map(f => (
                       <div key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: '#D8DDE8', textDecoration: 'line-through' }}>
-                        <div style={{ width: 14, height: 14, borderRadius: '50%', border: '1.5px solid #EEF1F6', flexShrink: 0, marginTop: 1 }} /> {f}
+                        <div style={{ width: 14, height: 14, borderRadius: 0, border: '1.5px solid #EEF1F6', flexShrink: 0, marginTop: 1 }} /> {f}
                       </div>
                     ))}
                   </div>
@@ -143,10 +133,9 @@ export default function PricingPage() {
       {/* Footer */}
       <footer style={{ background: '#0B1D3A', marginTop: 80, padding: '40px 80px', display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 40 }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: '#F5A623', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 15, color: '#0B1D3A' }}>G</div>
-            <span style={{ color: '#fff', fontWeight: 800, fontSize: 16 }}>GullyHub</span>
-          </div>
+          <Link href="/" style={{ textDecoration: 'none' }}>
+            <Logo size={32} light />
+          </Link>
           <p style={{ color: 'rgba(255,255,255,.4)', fontSize: 13, lineHeight: 1.7, maxWidth: 260 }}>
             India's #1 B2B Manufacturing Marketplace. Connecting 5,000+ verified manufacturers with 2M+ buyers.
           </p>
